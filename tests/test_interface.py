@@ -1,4 +1,5 @@
 """Teste da interface com dependências pesadas simuladas; exige Streamlit."""
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -72,11 +73,13 @@ class InterfaceTest(unittest.TestCase):
                     app.chat_input[0].set_value('Qual o objetivo do curso?').run()
                 self.assertFalse(app.exception)
                 self.assertTrue(app.error)
-                self.assertIn('Ollama', app.error[0].value)
+                self.assertIn('tente novamente', app.error[0].value)
+                self.assertFalse(app.expander)
                 conversa = next(iter(app.session_state['todas_conversas']['pedagogia'].values()))
                 resposta = conversa['mensagens'][-1]
                 self.assertEqual(resposta['role'], 'assistant')
-                self.assertIn('trechos do PPC', resposta['content'])
+                self.assertTrue(resposta['trechos_ppc'])
+                self.assertTrue(resposta['erro_geracao'])
                 (Path(pasta) / 'chroma.sqlite3').unlink()
                 app.chat_input[0].set_value('Quantas horas teóricas tem Metodologia da Pesquisa Científica?').run()
                 self.assertFalse(app.exception)
@@ -89,3 +92,123 @@ class InterfaceTest(unittest.TestCase):
                 self.assertFalse(outra.exception)
                 for conversas in outra.session_state['todas_conversas'].values():
                     self.assertTrue(all(not c['mensagens'] for c in conversas.values()))
+
+    def preparar_app(self, textos):
+        for alvo, resultado in [
+            ('busca_ppc.ler_ppc', []),
+            ('busca_ppc.preparar_trechos', []),
+            ('banco_utils.caminho_banco', Path('/banco-inexistente')),
+        ]:
+            self.enterContext(patch(alvo, return_value=resultado))
+        self.busca = self.enterContext(patch('busca_ppc.buscar_trechos', return_value=textos))
+        self.post = self.enterContext(patch('requests.post'))
+        self.linhas = self.post.return_value.__enter__.return_value.iter_lines
+        self.app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'appOllamaLocal.py'),
+                                     default_timeout=15).run()
+        self.assertFalse(self.app.exception)
+
+    def perguntar(self, pergunta='Qual o objetivo do curso?'):
+        self.app.chat_input[0].set_value(pergunta).run()
+        self.assertFalse(self.app.exception)
+        self.assertFalse(self.app.status)
+        estado = self.app.session_state
+        return estado['todas_conversas'][estado['curso_atual']][estado['conversa_ativa_id']]['mensagens']
+
+    def test_fluxo_stream_contexto_e_exportacao(self):
+        import streamlit as st
+        from streamlit.runtime.scriptrunner_utils.script_run_context import ScriptRunContext
+
+        self.preparar_app(['A' * 651, 'B', 'B', 'C', 'DESCARTADO'])
+        eventos = []
+        enviar = ScriptRunContext.enqueue
+
+        # AppTest guarda só a tela final. Observe também os estados intermediários.
+        def observar(ctx, msg):
+            bloco = msg.delta.add_block.expandable
+            texto = msg.delta.new_element.markdown.body
+            if bloco.label or texto:
+                eventos.append((tuple(msg.metadata.delta_path), bloco.label or texto))
+            return enviar(ctx, msg)
+
+        self.linhas.return_value = [
+            b'{"thinking":"privado"}', b'{"response":"Parte"}',
+            b'{"response":" final"}', b'{"done":true}'
+        ]
+        with patch.object(ScriptRunContext, 'enqueue', observar), patch.object(
+            st.sidebar, 'download_button', wraps=st.sidebar.download_button
+        ) as exportar:
+            mensagens = self.perguntar()
+        textos = [texto for _, texto in eventos]
+        inicio = textos.index('Consultando o PPC do curso...')
+        self.assertEqual(textos[inicio:], [
+            'Consultando o PPC do curso...', 'Elaborando resposta...',
+            'Parte', 'Parte final'
+        ])
+        self.assertEqual(len({p for p, _ in eventos[inicio:inicio+4]}), 1)
+        trechos = ['A' * 650, 'B', 'C']
+        self.assertEqual(mensagens[-1], {'role': 'assistant', 'content': 'Parte final', 'trechos_ppc': trechos})
+        self.assertEqual(len(mensagens), 2)
+        prompt = self.post.call_args.kwargs['json']['prompt']
+        self.assertIn('Trechos do PPC:\n' + '\n\n'.join(trechos) + '\n\nPergunta:', prompt)
+        self.assertFalse(self.app.expander)
+        self.assertFalse(self.app.text)
+        self.assertEqual(json.loads(exportar.call_args.kwargs['data']), self.app.session_state['todas_conversas'])
+        self.busca.return_value = ['Outro trecho']
+        self.perguntar('Qual o endereço do curso?')
+        self.assertNotIn('A' * 650, self.post.call_args.kwargs['json']['prompt'])
+
+    def test_sem_contexto_e_direta(self):
+        self.preparar_app([])
+        self.perguntar('Qual é a carga horária total do curso?')
+        self.busca.assert_not_called()
+        mensagens = self.perguntar()
+        self.assertIn('informações suficientes', mensagens[-1]['content'])
+        self.assertFalse(self.app.expander)
+        self.post.assert_not_called()
+
+    def test_falha_consulta(self):
+        self.preparar_app([])
+        self.busca.side_effect = RuntimeError('índice indisponível')
+        with self.assertLogs(level='ERROR'):
+            resposta = self.perguntar()[-1]
+        self.assertIn('Não foi possível consultar', resposta['content'])
+        self.assertFalse(self.app.expander)
+        self.post.assert_not_called()
+
+    def test_falhas_stream(self):
+        self.preparar_app(['Documento'])
+        for linhas in [[b'{"response":" ","done":true}'], [b'{"response":"inacabada"}'],
+                       [b'{"error":"erro"}'], [b'{"response":42}'], requests.Timeout()]:
+            with self.subTest(linhas=linhas):
+                self.linhas.side_effect = linhas if isinstance(linhas, Exception) else None
+                self.linhas.return_value = linhas
+                with self.assertLogs(level='ERROR'):
+                    resposta = self.perguntar()[-1]
+                self.assertTrue(resposta['erro_geracao'])
+                self.assertEqual(resposta['content'], self.app.error[-1].value)
+                self.assertNotIn('inacabada', str(resposta))
+                self.assertFalse(any('inacabada' in m.value for m in self.app.markdown))
+                self.assertFalse(self.app.expander)
+                self.assertNotIn('Documento', self.app.error[-1].value)
+
+    def test_historico_antigo_e_alternancia(self):
+        self.preparar_app(['Fonte original'])
+        self.linhas.return_value = [b'{"response":"Resultado","done":true}']
+        mensagens = self.perguntar()
+        mensagens.append({'role': 'assistant', 'content': 'Mensagem antiga'})
+        app = self.app.run()
+        self.assertTrue(any(m.value == 'Mensagem antiga' for m in app.markdown))
+        self.assertFalse(app.expander)
+        primeira = app.session_state['conversa_ativa_id']
+        curso = app.sidebar.selectbox(key='curso').value
+        app.sidebar.button[0].click().run()
+        self.assertFalse(app.expander)
+        app.sidebar.radio[0].set_value(primeira).run()
+        self.assertFalse(app.expander)
+        self.assertTrue(any(m.value == 'Resultado' for m in app.markdown))
+        app.sidebar.selectbox(key='curso').select('Pedagogia — Licenciatura — Ji-Paraná — PPC 2018').run()
+        self.assertFalse(app.expander)
+        app.sidebar.selectbox(key='curso').select(curso).run()
+        self.assertFalse(app.expander)
+        self.assertTrue(any(m.value == 'Resultado' for m in app.markdown))
+        self.post.assert_called_once()
