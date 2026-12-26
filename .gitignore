@@ -1,8 +1,26 @@
+# Python
 __pycache__/
 *.pyc
-chroma_db/
+
+# Ambientes virtuais
 venv/
-historico_conversas.json
 .venv/
+
+# Banco vetorial e cache
+chroma_db/
 chroma_db.build-*/
 cache_ppcs/
+
+# Historico de conversas
+historico_conversas.json
+
+# Configuracoes locais e credenciais
+docker-compose.local.yml
+.env
+.env.*
+!.env.example
+
+# Arquivos auxiliares de desenvolvimento
+contexto.md
+diagnostico/
+pendencia/

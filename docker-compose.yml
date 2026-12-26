@@ -1,0 +1,30 @@
+services:
+  chatbot:
+    build: .
+    restart: unless-stopped
+    environment:
+      OLLAMA_URL: http://ollama:11434/api/generate
+      PPC_OLLAMA_MODEL: qwen3.5:2b
+      HF_HOME: /app/huggingface
+      STREAMLIT_SERVER_BASE_URL_PATH: chatbot-ppcs
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    volumes:
+      - chroma_data:/app/chroma_db
+      - ppc_cache:/app/cache_ppcs
+      - huggingface_data:/app/huggingface
+    mem_limit: 4g
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    mem_limit: 6g
+
+volumes:
+  chroma_data:
+  ppc_cache:
+  huggingface_data:
+  ollama_data:

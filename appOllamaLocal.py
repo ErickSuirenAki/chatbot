@@ -19,7 +19,10 @@ from historico import (
 from resposta_estruturada import BaseDisciplinas, responder_estruturado, resolver_continuacao
 
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
+OLLAMA_URL = os.getenv(
+    "OLLAMA_URL",
+    "http://localhost:11434/api/generate"
+)
 MODEL = os.getenv("PPC_OLLAMA_MODEL", "llama3.1")
 
 st.set_page_config(page_title="Assistente de Cursos - UNIR", page_icon=":material/school:", layout="wide")
