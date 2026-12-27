@@ -118,6 +118,10 @@ class BaseDisciplinas:
 
     def buscar_disciplina(self, curso_id: str, pergunta_normalizada: str, corte: float = 0.86):
         registros = self.todas_por_curso.get(curso_id, [])
+        codigos = [m for m in registros if m.get("disciplina_id") and m.get("codigo")
+                   and re.search(r"(?<!\w)" + re.escape(norm(m["codigo"])) + r"(?!\w)", pergunta_normalizada)]
+        if codigos:
+            return codigos[0] if len(codigos) == 1 else None
         nomes = {norm(m["disciplina"]) for m in registros}
         exatos = [n for n in nomes if re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", pergunta_normalizada)]
         # Um nome curto pode estar contido em outro (ex.: Educação Inclusiva).
@@ -227,15 +231,75 @@ def responder_listagem(pergunta: str, base: BaseDisciplinas, curso_id: str):
     return f"No {periodo_alvo}º período, você encontra estas {len(disciplinas)} disciplinas:\n\n{tabela}\n\nO traço indica que não há pré-requisito cadastrado para a disciplina."
 
 
+def _responder_matriz(q, alvo, registros, intencao):
+    """Relações por ID dentro de uma única revisão do curso."""
+    import json
+    mapa = {m["disciplina_id"]: json.loads(m["registro"]) for m in registros if "registro" in m}
+    d = mapa[alvo["disciplina_id"]]
+
+    def nomes(ids, separador=", "):
+        return separador.join(f"**{mapa[i]['nome']}**" for i in ids)
+
+    def requisitos(item):
+        partes = [nomes(item["pre"])] if item["pre"] else []
+        if item["alternativas"]:
+            partes.append("uma opção entre " + nomes(item["alternativas"], " ou "))
+        return " e ".join(partes) or "sem pré-requisitos informados"
+
+    nome = d["nome"]
+    if "cadeia" in q or "pre-requisitos indiretos" in q:
+        linhas, vistos, fila = [], set(), [d["id"]]
+        for i in fila:
+            if i in vistos:
+                continue
+            vistos.add(i)
+            item = mapa[i]
+            linhas.append(f"- **{item['nome']}** — {requisitos(item)}")
+            fila.extend(item["pre"] + item["alternativas"])
+        return "Cadeia de pré-requisitos\n\n" + "\n".join(linhas)
+    if "correquisito" in q or "co-requisito" in q:
+        return f"Correquisitos de **{nome}** — " + (nomes(d["co"]) or "não informados na matriz.")
+    if "equivalen" in q:
+        return f"Equivalências de **{nome}** — " + (nomes(d["equivalentes"]) or "não informadas na matriz.")
+    if intencao == "dependentes" or "dependentes" in q:
+        obrig = [i for i, m in mapa.items() if d["id"] in m["pre"]]
+        opc = [i for i, m in mapa.items() if d["id"] in m["alternativas"]]
+        resposta = f"Disciplinas que exigem **{nome}** diretamente — " + (nomes(obrig) or "nenhuma identificada.")
+        if opc:
+            resposta += "\n\nComo alternativa — " + nomes(opc)
+        return resposta
+    if intencao == "prereq":
+        return f"Pré-requisitos de **{nome}** — {requisitos(d)}."
+    if "codigo" in q:
+        return f"Código de **{nome}** — " + (d["codigo"] or "não informado.")
+    if "natureza" in q or "optativa" in q or "obrigatoria" in q:
+        return f"**{nome}** é " + ("obrigatória." if d["natureza"] == "obrigatoria" else "optativa.")
+    for k, horas in d["outras"].items():
+        if norm(k) and re.search(r"(?<!\w)" + re.escape(norm(k)) + r"(?!\w)", q):
+            return f"**{nome}** — {k}: {horas}h."
+    if "carga horaria" in q and not any(x in q for x in ("teorica", "pratica")):
+        return f"Carga horária total de **{nome}** — " + (f"{d['total']}h." if d["total"] is not None else "não informada.")
+    if "carga horaria pratica" in q:
+        return f"Carga horária prática de **{nome}** — " + (f"{d['pratica']}h." if d["pratica"] is not None else "não informada.")
+    if not intencao and ("disciplina" in q or "ficha" in q):
+        campos = [f"**{nome}**", d["codigo"], requisitos(d), d["observacoes"], f"Página {d['pagina']}"]
+        return " · ".join(v for v in campos if v)
+    return None
+
+
 def responder_direto(pergunta: str, base: BaseDisciplinas, curso_id: str):
     q_norm = norm(pergunta)
 
     intencao = detectar_intencao(q_norm)
-    if not intencao:
-        return None
-
     disciplina_meta = base.buscar_disciplina(curso_id, q_norm)
     if not disciplina_meta:
+        return None
+
+    if "registro" in disciplina_meta:
+        resposta = _responder_matriz(q_norm, disciplina_meta, base.todas_por_curso[curso_id], intencao)
+        if resposta:
+            return resposta
+    if not intencao:
         return None
 
     if intencao == "dependentes":

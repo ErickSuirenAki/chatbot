@@ -148,8 +148,21 @@ def validar_extracao(entradas, qualidade):
 def validar_paginas(entradas, qualidade, docs):
     if "escopo" in entradas:
         esperado = set(entradas["escopo"]) - set(qualidade["brancas_ids"])
-        if {d.metadata.get("pagina_original") for d in docs} != esperado:
+        if {d.metadata.get("pagina_original") for d in docs if d.metadata["tipo"] == "pdf"} != esperado:
             raise ValueError("Os fragmentos divergem das páginas autorizadas.")
+        outros = [d for d in docs if d.metadata["tipo"] != "pdf"]
+        if "matriz_id" in entradas:
+            import matrizes
+            itens, _ = matrizes.validar([json.loads(d.metadata["registro"]) for d in outros],
+                                        entradas["escopo"], aprovar=True)
+            if matrizes.selo(itens) != entradas["tabela_sha256"]:
+                raise ValueError("Identidade da matriz inconsistente.")
+            modelos = matrizes.documentos(itens, entradas["curso"], entradas["nome"])
+            for d, modelo in zip(outros, modelos, strict=True):
+                if d.page_content != modelo.page_content or any(d.metadata.get(k) != v for k,v in modelo.metadata.items()):
+                    raise ValueError("Ficha curricular inconsistente.")
+        elif outros:
+            raise ValueError("Fragmento sem matriz autorizada.")
 
 
 def construir_revisao(raiz, curso_id, ler_entradas, preparar, progresso=None):

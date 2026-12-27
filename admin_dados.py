@@ -60,6 +60,13 @@ def iniciar():
           revisao TEXT, progresso TEXT, refazer TEXT);
         CREATE UNIQUE INDEX IF NOT EXISTS ativa ON tarefas(ficha)
           WHERE estado IN ('fila','executando');
+        CREATE TABLE IF NOT EXISTS edicoes (
+          tarefa INTEGER PRIMARY KEY, ficha INTEGER, usuario TEXT, data TEXT, pagina INTEGER,
+          anterior TEXT, posterior TEXT, motivo TEXT);
+        CREATE TABLE IF NOT EXISTS matrizes (
+          id INTEGER PRIMARY KEY, ficha INTEGER, dados TEXT, selo TEXT, estado TEXT, usuario TEXT,
+          data TEXT, avisos TEXT);
+        CREATE TABLE IF NOT EXISTS vinculos (tarefa INTEGER PRIMARY KEY, matriz INTEGER);
         CREATE TABLE IF NOT EXISTS logs (tarefa INTEGER, data TEXT, mensagem TEXT);
         CREATE TABLE IF NOT EXISTS auditoria (
           id INTEGER PRIMARY KEY, data TEXT, usuario TEXT, operacao TEXT, curso TEXT,

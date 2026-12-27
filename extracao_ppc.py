@@ -10,6 +10,7 @@ import tempfile
 import time
 import unicodedata
 from collections import Counter
+from qualidade_textual import alertas
 from importlib.metadata import version
 from pathlib import Path
 
@@ -217,8 +218,9 @@ def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, r
     total = diag["total"] if escopo is None else len(escopo)
     resumo = dict(total=total, nativas=0, ocr=0, brancas=0, falhas=0, validos=0,
                   omitidas=total-len(paginas), tabelas=0)
-    for p in paginas:
+    for posicao, p in enumerate(paginas, 1):
         numero = p["pagina"]
+        progresso(f"Processando página {posicao} de {len(paginas)} — página original {numero} de {diag['total']}")
         metodo = p["metodo"] = estrategia(p, cfg["modo"])
         if metodo == "branca":
             resumo["brancas"] += 1
@@ -231,7 +233,6 @@ def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, r
             texto, tabelas, confianca = anteriores[numero]
             progresso(f"Página {numero} mantida do relatório anterior.")
         else:
-            progresso(f"Extraindo página {numero}/{diag['total']} ({metodo})")
             try:
                 if anterior != metodo:
                     if motor is not None:
@@ -242,9 +243,10 @@ def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, r
                 texto, tabelas, confianca = converter_pagina(motor, caminho, numero)
             except Exception as erro:
                 raise RuntimeError(f"Falha em {metodo} na página {numero}: {erro}") from erro
-        texto = texto.replace("<!-- image -->", "").strip()
+        if not anteriores or numero not in anteriores:
+            texto = texto.replace("<!-- image -->", "").strip()
         q = avaliar_texto(texto)
-        p.update(saida=q, tabelas=tabelas)
+        p.update(saida=q, tabelas=tabelas, alertas_textuais=alertas(texto))
         resumo["tabelas"] += tabelas
         resumo["validos"] += q["validos"]
         resumo["ocr" if metodo == "ocr" else "nativas"] += 1

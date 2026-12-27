@@ -324,3 +324,7 @@ O [guia do painel administrativo](PAINEL.md) descreve o acesso restrito em
 de PDFs compartilhados, a conferência do OCR e a publicação manual. A aplicação
 dos estudantes continua em `appOllamaLocal.py` e dispensa login. O perfil
 Compose `administracao` é opcional. Configure as credenciais antes de usá-lo.
+
+Para novos cadastros, consulte [Correções e matrizes curriculares](MATRIZES.md).
+O painel permite revisar páginas, importar CSV ou JSON e aprovar uma matriz
+antes da indexação individual. O fluxo legado com `tabela.py` permanece disponível.

@@ -3,6 +3,8 @@ import json
 import sqlite3
 
 import admin_documentos as doc
+import admin_revisao as rev
+import matrizes as mat
 import publicacoes_ppc as pub
 from admin_dados import agora, autorizar, banco, conexao, registrar
 from cursos_config import LEGADOS
@@ -32,7 +34,8 @@ def _lista(db, sql, *args):
 def _resumo(db):
     fichas = _lista(db, "SELECT * FROM fichas ORDER BY id DESC")
     tarefas = _lista(db, """SELECT t.id, ficha, curso, sha, tipo, modo, origem, usuario, estado,
-                        criada, inicio, fim, erro, cancelar, selo, decisao, revisao, progresso
+                        criada, inicio, fim, erro, cancelar, selo, decisao, revisao, progresso,
+                        (SELECT matriz FROM vinculos WHERE tarefa=t.id) AS matriz
                         FROM tarefas t JOIN fichas f ON t.ficha=f.id ORDER BY t.id DESC""")
     disponiveis = pub.catalogo(banco())
     ids = set(LEGADOS) | set(disponiveis) | {f["curso"] for f in fichas}
@@ -90,19 +93,25 @@ def _cadastrar(db, curso, sha, selecao, campos, atualizar=False):
                       (curso, json.dumps(dados, ensure_ascii=False), sha, json.dumps(paginas), agora())).lastrowid
 
 
-def _enfileirar(db, usuario, ficha, tipo, modo="auto", origem=None, selecao=None):
+def _enfileirar(db, usuario, ficha, tipo, modo="auto", origem=None, selecao=None, confirmar=False, versao=None):
+    matriz = None
     if tipo not in ("diagnosticar", "extrair", "refazer", "indexar"):
         raise ValueError("Operação de processamento inválida.")
     refazer = None
     if tipo == "refazer" and origem is not None:
         anterior = _tarefa(db, origem)
-        if (anterior["ficha"] != ficha or anterior["tipo"] not in ("extrair", "refazer")
+        if (anterior["ficha"] != ficha or anterior["tipo"] not in rev.EXTRACOES
                 or anterior["estado"] != "concluída"):
             raise ValueError("Escolha uma extração completa desta ficha.")
         f = _ficha(db, ficha)
         numeros = doc.paginas(selecao, f["total"])
         if not set(numeros).issubset(json.loads(f["paginas"])):
             raise ValueError("Página fora do escopo autorizado.")
+        rev.validar_atual(db, anterior)
+        anterior_r = doc.conferir(f, anterior["resultado"], anterior["selo"], exigir=False)
+        if confirmar is not True and any(p.get("revisada") and p["pagina"] in numeros
+                                         for p in anterior_r["diagnostico"]["paginas"]):
+            raise ValueError("Confirme a repetição de páginas revisadas. O rascunho anterior será preservado.")
         refazer = selecao
         modo = anterior["modo"]
     elif tipo == "indexar":
@@ -110,14 +119,26 @@ def _enfileirar(db, usuario, ficha, tipo, modo="auto", origem=None, selecao=None
         if (anterior["ficha"] != ficha or anterior["decisao"] != "aprovada"
                 or anterior["estado"] != "concluída"):
             raise ValueError("Aprove a extração selecionada antes de indexar.")
-        if db.execute("SELECT 1 FROM tarefas WHERE tipo='indexar' AND origem=? AND estado='concluída'", (origem,)).fetchone():
-            raise ValueError("Extração já indexada.")
+        rev.validar_atual(db, anterior)
+        m = rev.atual(db, ficha)
+        if versao is not None and versao != m["id"]:
+            raise ValueError("A matriz mudou. Confira novamente.")
+        if m["estado"] == "rascunho":
+            raise ValueError("Aprove a matriz da ficha antes de indexar.")
+        matriz = m["id"] or None
+        if db.execute("""SELECT 1 FROM tarefas t LEFT JOIN vinculos v ON v.tarefa=t.id
+                         WHERE t.tipo='indexar' AND t.origem=? AND t.estado='concluída'
+                         AND v.matriz IS ?""", (origem, matriz)).fetchone():
+            raise ValueError("Esta combinação de texto e matriz já foi indexada.")
         modo = anterior["modo"]
     else:
         origem = None
     configuracao(modo)
-    return db.execute("""INSERT INTO tarefas(ficha,tipo,modo,origem,usuario,estado,criada,refazer)
+    ident = db.execute("""INSERT INTO tarefas(ficha,tipo,modo,origem,usuario,estado,criada,refazer)
                       VALUES(?,?,?,?,?,'fila',?,?)""", (ficha, tipo, modo, origem, usuario, agora(), refazer)).lastrowid
+    if matriz:
+        db.execute("INSERT INTO vinculos VALUES(?,?)", (ident, matriz))
+    return ident
 
 
 def _publicar(db, acao, curso, revisao, confirmar):
@@ -133,7 +154,7 @@ def _publicar(db, acao, curso, revisao, confirmar):
     anterior = any(e["publicacao"] and e["publicacao"]["revisao"] == revisao
                    for e in pub.historico(banco(), curso))
     if not anterior:
-        linha = db.execute("""SELECT t.origem FROM tarefas t JOIN fichas f ON t.ficha=f.id
+        linha = db.execute("""SELECT t.id, t.origem FROM tarefas t JOIN fichas f ON t.ficha=f.id
                             JOIN tarefas a ON t.origem=a.id WHERE f.curso=? AND t.revisao=?
                             AND a.decisao='aprovada' AND t.estado='concluída'""", (curso, revisao)).fetchone()
         if not linha:
@@ -141,6 +162,10 @@ def _publicar(db, acao, curso, revisao, confirmar):
         origem = _tarefa(db, linha["origem"])
         doc.conferir(_ficha(db, origem["ficha"]), origem["resultado"], origem["selo"])
         dados, _ = pub._ler_revisao(pub._pasta(banco(), curso, revisao), curso)
+        m = rev.matriz_da_tarefa(db, linha["id"], _ficha(db, origem["ficha"]))
+        if (dados["entradas"].get("matriz_id") != (m and m["id"])
+                or dados["entradas"].get("tabela_sha256") != (m and m["selo"])):
+            raise ValueError("A matriz não corresponde à aprovação.")
         if dados["entradas"]["relatorio_sha256"] != origem["selo"]:
             raise ValueError("A aprovação não corresponde à revisão.")
     funcao = pub.reverter if acao == "reverter" else pub.publicar
@@ -169,7 +194,27 @@ def executar(token, acao, *, curso=None, sha=None, revisao=None, ficha=None, tar
                 f = _ficha(db, ficha)
                 curso, sha = f["curso"], f["sha"]
             detalhe = ""
-            if acao == "upload":
+            if acao == "sugestoes":
+                if t["tipo"] not in rev.EXTRACOES or t["estado"] != "concluída":
+                    raise ValueError("Selecione uma extração concluída.")
+                return mat.sugestoes(doc.conferir(f, t["resultado"], t["selo"], exigir=False))
+            if acao == "matriz":
+                return rev.atual(db, f["id"])
+            if acao == "versoes_matriz":
+                return _lista(db, "SELECT id,estado,usuario,data,selo FROM matrizes WHERE ficha=? ORDER BY id DESC", ficha)
+            if acao == "exportar_matriz":
+                return mat.exportar(rev.atual(db, f["id"])["itens"], args["formato"])
+            if acao == "edicoes":
+                return _lista(db, "SELECT * FROM edicoes WHERE ficha=? ORDER BY tarefa DESC", f["id"])
+            if acao in ("salvar_matriz", "aprovar_matriz", "prever_matriz", "importar_matriz"):
+                retorno = rev.salvar_matriz(db, usuario, f, acao, **args)
+                if acao == "prever_matriz":
+                    return retorno
+                detalhe = f"Ficha {ficha} • Matriz {retorno}"
+            elif acao == "corrigir":
+                retorno = rev.editar(db, usuario, f, t, **args)
+                detalhe = f"Página {args['pagina']} • Versão {retorno}"
+            elif acao == "upload":
                 sha, total = doc.guardar(args["nome"], args["conteudo"])
                 novo = db.execute("INSERT OR IGNORE INTO documentos VALUES(?,?,?,?)",
                                   (sha, total, len(args["conteudo"]), agora())).rowcount
@@ -186,7 +231,7 @@ def executar(token, acao, *, curso=None, sha=None, revisao=None, ficha=None, tar
             elif acao == "repetir":
                 if t["estado"] not in ("interrompida", "falha", "cancelada"):
                     raise ValueError("Tarefa não elegível para nova tentativa.")
-                retorno = _enfileirar(db, usuario, ficha, t["tipo"], t["modo"], t["origem"], t["refazer"])
+                retorno = _enfileirar(db, usuario, ficha, t["tipo"], t["modo"], t["origem"], t["refazer"], confirmar=args.get("confirmar", False))
                 detalhe = f"Tarefa {tarefa} repetida em {retorno}"
             elif acao == "cancelar":
                 if t["estado"] == "fila":
@@ -198,7 +243,8 @@ def executar(token, acao, *, curso=None, sha=None, revisao=None, ficha=None, tar
                 retorno = None
                 detalhe = f"Tarefa {tarefa}"
             elif acao in ("aprovar", "rejeitar"):
-                if t["tipo"] not in ("extrair", "refazer") or t["estado"] != "concluída" or t["decisao"]:
+                rev.validar_atual(db, t)
+                if t["tipo"] not in rev.EXTRACOES or t["estado"] != "concluída" or t["decisao"]:
                     raise ValueError("Esta tarefa não pode receber uma decisão.")
                 if acao == "aprovar":
                     relatorio = doc.conferir(f, t["resultado"], t["selo"])

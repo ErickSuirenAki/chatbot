@@ -94,14 +94,14 @@ preexistente mantém seus caminhos próprios.
    diagnóstico ou extração. O modo automático preserva o texto nativo adequado.
    Sempre força reconhecimento nas páginas com conteúdo. Nunca sinaliza
    páginas que exigem OCR e impede a aprovação de saídas insuficientes.
-6. **Processamentos** mostra a fila, as datas em UTC, a etapa mais recente,
+6. **Processamentos** mostra a fila, as datas no fuso de Porto Velho (armazenadas em UTC), a etapa mais recente,
    os últimos 200 registros por tarefa e os resultados. Use **Atualizar dados**
    para acompanhar. A página pode ser fechada. A tarefa continua no worker.
    Se perder a sessão, autentique-se novamente.
 7. Compare a prévia e o Markdown página a página. Verifique a classificação,
    avisos, caracteres, tabelas, números e créditos. A confiança do OCR não
    mede a precisão comprovada. Nem toda grade é recuperada. Nenhuma tabela OCR
-   vira matriz curricular revisada. Rejeite resultados incorretos. Para
+   vira matriz curricular revisada. Corrija com justificativa ou rejeite resultados incorretos. Para
    repetir algumas páginas use **Reprocessar páginas específicas**. O worker
    mantém o conteúdo das demais, repete a validação de todo o escopo e produz
    outro relatório sem aprovação. Para trocar o modo, refaça o escopo inteiro.
@@ -133,8 +133,7 @@ o curso, a modalidade, o grau, a versão, o hash original, a seleção, a config
 e o hash do relatório aprovado. O Chroma é validado em cópia antes de publicar.
 Documentos administrativos não usam `tabela.py`, incluindo atualizações de
 cursos antigos. Substituir uma revisão com matriz revisada por uma ficha
-somente de PDF pode reduzir as respostas determinísticas. Não há editor de
-matrizes no painel. A atualização também desabilita respostas fixas do PDF
+somente de PDF pode reduzir as respostas determinísticas. Use [Matrizes curriculares](MATRIZES.md) para importar, revisar e aprovar a matriz da ficha antes de indexar. A atualização também desabilita respostas fixas do PDF
 integral quando só parte dele pertence ao curso.
 
 ## Segurança e configuração

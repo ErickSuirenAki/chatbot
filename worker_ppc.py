@@ -6,6 +6,8 @@ import json
 import time
 
 import admin_documentos as doc
+import admin_revisao as rev
+import matrizes
 from admin_dados import agora, banco, conexao, diretorio, iniciar, registrar
 from admin_servico import _ficha, _tarefa
 from extracao_ppc import configuracao, diagnosticar, extrair, sha_pdf
@@ -16,7 +18,7 @@ class Cancelada(Exception):
     pass
 
 
-def _indexar(f, origem, caminho, progresso):
+def _indexar(f, origem, caminho, progresso, matriz):
     from processar_pdf import entradas_revisao
     r = doc.conferir(f, origem["resultado"], origem["selo"])
     curso = f["curso"]
@@ -28,6 +30,8 @@ def _indexar(f, origem, caminho, progresso):
         e = entradas_revisao(curso, info, origem["modo"])
         if e["extracao"] != r["config"]:
             raise ValueError("Configuração alterada. Refaça a extração e a conferência.")
+        if matriz:
+            e.update(tabela_sha256=matriz["selo"], matriz_id=matriz["id"])
         return dict(e, campus=info["campus"], versao=info["versao"], grau=info["grau"],
                     modalidade=info["modalidade"], escopo=r["escopo"], total_original=f["total"],
                     relatorio_sha256=origem["selo"])
@@ -39,6 +43,8 @@ def _indexar(f, origem, caminho, progresso):
             raise ValueError("Fragmentação diferente da conferida.")
         qualidade = dict(r["resumo"], paginas=r["escopo"], brancas_ids=brancas,
                          avisos=r["avisos"], pdf_sha256=r["sha256"], texto_sha256=r["texto_sha256"])
+        if matriz:
+            docs.extend(matrizes.documentos(matriz["itens"], curso, info["nome"]))
         docs[0].metadata["qualidade"] = json.dumps(qualidade, ensure_ascii=False)
         progresso(f"Preparados {len(docs)} fragmentos. Gerando embeddings.")
         return docs
@@ -73,6 +79,7 @@ def _processar(t, f, progresso):
         r = extrair(caminho, cfg, progresso=progresso, reutilizar=t["tipo"] == "extrair",
                     escopo=escopo, anteriores=mantidas)
         if mantidas is not None:
+            rev.preservar_revisao(anterior, r, mantidas)
             r["reprocessamento"] = dict(anterior=origem["selo"], paginas=sorted(refazer))
         progresso("Calculando os fragmentos por página.")
         r["resumo"]["fragmentos"] = len(doc.fragmentos(f["curso"], r))
@@ -80,9 +87,10 @@ def _processar(t, f, progresso):
     if t["tipo"] == "indexar":
         with conexao() as db:
             origem = _tarefa(db, t["origem"])
+            matriz = rev.matriz_da_tarefa(db, t["id"], f)
         if origem["decisao"] != "aprovada" or origem["ficha"] != f["id"]:
             raise ValueError("Aprovação ausente ou de outro cadastro.")
-        return _indexar(f, origem, caminho, progresso)
+        return _indexar(f, origem, caminho, progresso, matriz)
     raise ValueError("Tipo de tarefa desconhecido.")
 
 
