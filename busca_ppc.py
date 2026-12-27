@@ -48,6 +48,9 @@ def _termos(texto):
     return set(re.findall(r"[a-z0-9]+", norm(texto))) - TERMOS_COMUNS
 
 
+CABECALHO_GRAU = re.compile(r"\bcurso\s*:\s*(bacharelado|licenciatura|tecnologia)\b", re.I)
+
+
 def preparar_trechos(texto):
     trechos = []
     for pagina in texto.split("\f"):
@@ -55,6 +58,9 @@ def preparar_trechos(texto):
         for inicio in range(0, len(linhas), 5):
             trecho = "\n".join(linhas[inicio:inicio + 8]).strip()
             if trecho:
+                # As janelas internas da mesma ficha também herdam o grau do cabeçalho.
+                if inicio and CABECALHO_GRAU.search(linhas[0]) and not CABECALHO_GRAU.search(trecho):
+                    trecho = linhas[0] + "\n" + trecho
                 trecho = trecho[:2400]
                 trechos.append((trecho, _termos(trecho)))
     frequencias = Counter(termo for _, termos in trechos for termo in termos)
@@ -94,3 +100,52 @@ def buscar_trechos(pergunta, indice, limite=5):
         if len(selecionados) == limite:
             break
     return [trecho for _, trecho in selecionados]
+
+
+def expandir(pergunta):
+    q = norm(pergunta)
+    termos = []
+    for padrao, extras in (
+        (r"\bcampi\b|municipios", "campus municípios"),
+        (r"\btcc\b", "trabalho conclusão"),
+        (r"atividades complementares", "AACC"),
+        (r"duracao|prazo|integraliza", "integralização mínimo máximo"),
+        (r"objetivo", "objetivos objetivo"),
+        (r"perfil", "egresso"),
+    ):
+        if re.search(padrao, q):
+            termos.append(extras)
+    return " ".join([pergunta, *termos])
+
+
+def candidatos(pergunta, indice):
+    """Recupera janelas e continuações da mesma seção na ordem documental."""
+    consulta = expandir(pergunta)
+    iniciais = buscar_trechos(consulta, indice, limite=12)
+    if not indice:
+        return iniciais
+    trechos = indice[0]
+    posicoes = {t: i for i, (t, _) in enumerate(trechos)}
+    saida = []
+    for t in iniciais:
+        i = posicoes.get(t)
+        titulo = t.splitlines()[0]
+        if i is not None and re.search(r"objetivos?|perfil|habilidades|competencias", norm(titulo)) and len(titulo) < 110:
+            while i and trechos[i-1][0].splitlines()[0] == titulo:
+                i -= 1
+            linhas = []
+            for u, _ in trechos[i:i+6]:
+                if linhas and u.splitlines()[0] != titulo:
+                    numeros = [int(m[1]) for l in linhas if (m := re.match(r"^(\d{1,3})\. ", l))]
+                    proximo = re.match(r"^(?:\w+\s+)?(\d{1,3})\. ", u)
+                    continua = numeros and proximo and int(proximo[1]) == numeros[-1] + 1
+                    marcadores = ("- ", "• ")
+                    if not continua and not (u.startswith(marcadores) and any(l.startswith(marcadores) for l in linhas)):
+                        break
+                for linha in u.splitlines():
+                    if linha.strip() and linha not in linhas:
+                        linhas.append(linha)
+            t = "\n".join(linhas)
+        if t not in saida:
+            saida.append(t)
+    return saida

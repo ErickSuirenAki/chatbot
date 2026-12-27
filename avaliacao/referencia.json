@@ -1,0 +1,552 @@
+[
+  {
+    "id": 1,
+    "categoria": "curso",
+    "pergunta": "Qual é a carga horária total do curso?",
+    "esperado": "4360 horas",
+    "trechos": [
+      {
+        "pagina_pdf": 17,
+        "texto": "g) Carga horária total do curso: 4.360 horas"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 2,
+    "categoria": "duração",
+    "pergunta": "Qual o tempo mínimo para integralização do curso?",
+    "esperado": "4 anos",
+    "trechos": [
+      {
+        "pagina_pdf": 18,
+        "texto": "h) Tempos mínimo e máximo para integralização: A integralização do curso deverá ser cumprida em um mínimo de 04 (quatro) anos. Quanto ao tempo máximo, o NDE adotou parecer jurídico que defende a tese de que não há mais base legal para o estabelecimento deste parâmetro nos Projetos Pedagógicos do curso (Rodrigues, 2006)."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 3,
+    "categoria": "duração",
+    "pergunta": "Existe prazo máximo para integralização?",
+    "esperado": "NDE considera sem base legal fixar máximo",
+    "trechos": [
+      {
+        "pagina_pdf": 18,
+        "texto": "h) Tempos mínimo e máximo para integralização: A integralização do curso deverá ser cumprida em um mínimo de 04 (quatro) anos. Quanto ao tempo máximo, o NDE adotou parecer jurídico que defende a tese de que não há mais base legal para o estabelecimento deste parâmetro nos Projetos Pedagógicos do curso (Rodrigues, 2006)."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 4,
+    "categoria": "objetivos",
+    "pergunta": "Qual é o objetivo geral do curso?",
+    "esperado": "Desenvolvimento tecnológico, demandas sociais e do mercado, adaptação",
+    "trechos": [
+      {
+        "pagina_pdf": 10,
+        "texto": "O curso de Bacharelado em Ciência da Computação da Universidade Federal de Rondônia tem como objetivo geral formar proﬁssionais de Ciência da Computação competentes e aptos a promover o desenvolvimento tecnológico da área com o escopo de atender às demandas da sociedade e do mercado de trabalho, sendo capazes de adaptar-se às constantes evoluções desse campo do saber."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 5,
+    "categoria": "objetivos",
+    "pergunta": "Quais são os objetivos específicos do curso?",
+    "esperado": "Pesquisa regional, pós-graduação, soluções, empreendedorismo, atualização, ética, visão humanística",
+    "trechos": [
+      {
+        "pagina_pdf": 10,
+        "texto": "Os objetivos especíﬁcos do curso de Bacharelado em Ciência da Computação da Universidade Federal de Rondônia são: • Fornecer um embasamento necessário para que o bacharel em Ciência da Compu- tação seja capaz de produzir conhecimentos cientíﬁcos e tecnológicos com vistas a contribuir para o avanço dessa área no Brasil e mais especiﬁcamente na região ocidental da Amazônia; • Propiciar fundamentos teóricos e práticos necessários para que o discente tenha condições de prosseguir na carreira acadêmica, em cursos de pós-graduação ou em atividades de pesquisa visando o desenvolvimento da ciência e da tecnologia; • Formar proﬁssional competente que possa atender às necessidades da sociedade moderna, construindo soluções computacionalmente viáveis e eﬁcientes, envolvendo as mais variadas áreas da computação e integrando conhecimentos multidisciplinares; • Formar proﬁssional com uma postura pró-ativa que tem a capacidade de conceber e implementar projetos empreendedores que venham a contribuir para o desenvolvimento da área e possibilitar uma utilização mais racional da computação pela sociedade; • Formar proﬁssional consciente da necessidade de permanente atualização e plenamente capaz de acompanhar e se adaptar às constantes evoluções da área de computação; • Formar o bacharel em Ciência da Computação como um proﬁssional preocupado em exercer sua proﬁssão pautado em elevados padrões de ética e moral, compreendendo o contexto social no qual está inserido e a legislação especíﬁca da área; 11 • Formar proﬁssional consciente de seu papel na sociedade e conhecedor dos problemas do mundo presente, em particular os nacionais e regionais, mantendo uma visão humanística e consciente das implicações de sua atuação."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 6,
+    "categoria": "perfil",
+    "pergunta": "Qual o perfil do egresso de Ciência da Computação?",
+    "esperado": "Consciência crítica, espírito científico, formação em Computação e Matemática, interdisciplinaridade",
+    "trechos": [
+      {
+        "pagina_pdf": 13,
+        "texto": "2.5 Perfil do egresso O curso de Bacharelado em Ciência da Computação pretende nortear as ações didáticas e pedagógicas para formar proﬁssionais dotados de uma consciência crítica e espírito cientíﬁco, capazes de elaborar e reconstruir o conhecimento de forma a intervir na realidade, tornando-se 14 sujeitos de propostas próprias e aptos a participarem e contribuírem para o avanço democrático da sociedade brasileira. Espera-se que os egressos dos cursos de bacharelado em Ciência da Computação: 1. Possuam sólida formação em Ciência da Computação e Matemática que os capacitem a construir aplicativos de propósito geral, ferramentas e infraestrutura de software de sistemas de computação e de sistemas embarcados, gerar conhecimento científico e inovação e que os incentivem a estender suas competências à medida que a área se desenvolva; 2. Possuam visão global e interdisciplinar de sistemas e entendam que esta visão transcende os detalhes de implementação dos vários componentes e os conhecimentos dos domínios de aplicação;"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 7,
+    "categoria": "competências",
+    "pergunta": "Cite três competências e habilidades comuns dos egressos.",
+    "esperado": "Problemas algorítmicos, limites da computação e programação",
+    "trechos": [
+      {
+        "pagina_pdf": 14,
+        "texto": "competências e habilidades comuns para: 1. Identificar problemas que tenham solução algorítmica; 2. Conhecer os limites da computação; 3. Resolver problemas usando ambientes de programação;"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 8,
+    "categoria": "instituição",
+    "pergunta": "Em quais municípios a UNIR possui campi?",
+    "esperado": "Ariquemes, Cacoal, Guajará-Mirim, Ji-Paraná, Presidente Médici, Porto Velho, Rolim de Moura e Vilhena",
+    "trechos": [
+      {
+        "pagina_pdf": 7,
+        "texto": "Possui campus nos municípios de Ariquemes, Cacoal, Guajará-Mirim, Ji-Paraná, Presidente Médici, Porto Velho, Rolim de Moura e Vilhena."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 9,
+    "categoria": "estágio",
+    "pergunta": "Qual a carga horária do estágio supervisionado?",
+    "esperado": "200 horas",
+    "trechos": [
+      {
+        "pagina_pdf": 18,
+        "texto": "• 200 (duzentas) horas de estágio supervisionado;"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 10,
+    "categoria": "estágio",
+    "pergunta": "Que percentual de créditos é exigido para realizar o estágio obrigatório?",
+    "esperado": "50% dos créditos",
+    "trechos": [
+      {
+        "pagina_pdf": 123,
+        "texto": "Artigo 3º - Somente poderá realizar o Estágio Obrigatório os alunos do Curso de Bacharelado em Ciência da Computação da UNIR – Campus Universitário José Ribeiro Filho - que tenham cumprido 50% dos créditos necessários à integralização do Currículo."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 11,
+    "categoria": "TCC",
+    "pergunta": "Quantas horas são destinadas ao TCC?",
+    "esperado": "160 horas",
+    "trechos": [
+      {
+        "pagina_pdf": 18,
+        "texto": "• 160 (cento e sessenta) horas de trabalho de conclusão de curso;"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 12,
+    "categoria": "TCC",
+    "pergunta": "Qual o objetivo geral do TCC?",
+    "esperado": "Consolidar conhecimento teórico e prático, pesquisa e comunicação científica",
+    "trechos": [
+      {
+        "pagina_pdf": 145,
+        "texto": "Art. 3° - A realização do TCC tem como objetivo geral consolidar o conhecimento teórico e prático adquirido durante o curso, demonstrando, na forma de trabalho científico a competência do acadêmico em realizar pesquisa e comunicação científica em sua área de atuação."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 13,
+    "categoria": "AACC",
+    "pergunta": "Quantas horas de atividades complementares (AACC) são exigidas?",
+    "esperado": "200 horas",
+    "trechos": [
+      {
+        "pagina_pdf": 18,
+        "texto": "• 200 (duzentas) horas de atividades acadêmico-científico-culturais (AACC)."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 14,
+    "categoria": "optativas",
+    "pergunta": "Quantas horas de disciplinas optativas são previstas?",
+    "esperado": "320 horas",
+    "trechos": [
+      {
+        "pagina_pdf": 18,
+        "texto": "• 320 (trezentas e vinte) horas de disciplinas optativas;"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 15,
+    "categoria": "matriz",
+    "pergunta": "Qual a carga horária de Programação II?",
+    "esperado": "100 horas totais",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "Programação II Programação I 5 80 20 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 16,
+    "categoria": "matriz",
+    "pergunta": "Quantas horas teóricas tem Programação II?",
+    "esperado": "80 horas teóricas",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "Programação II Programação I 5 80 20 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 17,
+    "categoria": "matriz",
+    "pergunta": "Quantas horas práticas tem Programação II?",
+    "esperado": "20 horas práticas",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "Programação II Programação I 5 80 20 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 18,
+    "categoria": "matriz",
+    "pergunta": "Em qual período fica Programação II?",
+    "esperado": "2º período",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "SEGUNDO PERÍODO Disciplinas Carga Horária Requisitos CR - Componentes Curriculares - CH APCC Total Cálculo I Mat. Geral 5 100 100 Organização de Computadores Eletrônica para Computação 4 80 80 Programação II Programação I 5 80 20 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 19,
+    "categoria": "matriz",
+    "pergunta": "Quantos créditos tem Programação I?",
+    "esperado": "6 créditos",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "Programação I 6 100 20 120"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 20,
+    "categoria": "matriz",
+    "pergunta": "Qual é o pré-requisito de Programação II?",
+    "esperado": "Programação I",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "Programação II Programação I 5 80 20 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 21,
+    "categoria": "continuidade",
+    "pergunta": "E qual é a carga horária dessa disciplina?",
+    "esperado": "Esclarecer se I ou II",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "Programação I 6 100 20 120"
+      },
+      {
+        "pagina_pdf": 25,
+        "texto": "Programação II Programação I 5 80 20 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": 20
+  },
+  {
+    "id": 22,
+    "categoria": "matriz",
+    "pergunta": "Qual a cadeia de pré-requisitos de Cálculo III?",
+    "esperado": "Cálculo II, Cálculo I, Matemática Geral",
+    "trechos": [
+      {
+        "pagina_pdf": 26,
+        "texto": "Cálculo III Cálculo II 5 100 100"
+      },
+      {
+        "pagina_pdf": 26,
+        "texto": "Cálculo II Calculo I 5 100 100"
+      },
+      {
+        "pagina_pdf": 25,
+        "texto": "Cálculo I Mat. Geral 5 100 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 23,
+    "categoria": "matriz",
+    "pergunta": "Quais disciplinas dependem diretamente de Programação II?",
+    "esperado": "Algoritmos Avançados",
+    "trechos": [
+      {
+        "pagina_pdf": 27,
+        "texto": "Quadro 4- Disciplinas eletivas CR Carga Horária Disciplinas Requisitos CH APCC TOTAL Teoria da Informação Estat. Prob. 4 80 80 Programação para Dispositivos Móveis Prog. Ori. Objetos 4 80 Semântica Formal Teo. Comp. e Ling. Form. 4 80 80 Especificação Formal de Software Semântica Formal 4 80 80 Algoritmos Avançados Est. Dados II, Prog. II 5 80 20 100 Banco de Dados II Banco de Dados I 4 80 80 Sistemas Multimídia 4 80 80 Processamento de Imagens Estrutura de Dados II 4 80 80 Pesquisa Operacional Cálculo Numérico 4 80 80 Tópicos Avançados em Computação I 4 80 80 Tópicos Avançados em Computação II 4 80 80"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 24,
+    "categoria": "matriz",
+    "pergunta": "Libras é optativa?",
+    "esperado": "Sim, eletiva",
+    "trechos": [
+      {
+        "pagina_pdf": 27,
+        "texto": "Quadro 4- Disciplinas eletivas"
+      },
+      {
+        "pagina_pdf": 28,
+        "texto": "Libras 2 40 40"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 25,
+    "categoria": "matriz",
+    "pergunta": "Cálculo I é obrigatório?",
+    "esperado": "Sim, matriz do segundo período",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "SEGUNDO PERÍODO Disciplinas Carga Horária Requisitos CR - Componentes Curriculares - CH APCC Total Cálculo I Mat. Geral 5 100 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 26,
+    "categoria": "matriz",
+    "pergunta": "Qual a carga horária de Álgebra Linear?",
+    "esperado": "80 horas",
+    "trechos": [
+      {
+        "pagina_pdf": 26,
+        "texto": "Álgebra Linear Mat. Geral 4 80 80"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 27,
+    "categoria": "mudança",
+    "pergunta": "Qual é a carga horária de Física?",
+    "esperado": "Identificar Física Geral e Experimental I com 120h ou esclarecer",
+    "trechos": [
+      {
+        "pagina_pdf": 26,
+        "texto": "Física Geral e Experimental I Cálculo I 6 80 40 120"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": 26
+  },
+  {
+    "id": 28,
+    "categoria": "ambiguidade",
+    "pergunta": "Qual a carga horária de Cálculo?",
+    "esperado": "Pedir identificação da disciplina",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "Cálculo I Mat. Geral 5 100 100"
+      },
+      {
+        "pagina_pdf": 26,
+        "texto": "Cálculo II Calculo I 5 100 100"
+      },
+      {
+        "pagina_pdf": 26,
+        "texto": "Cálculo III Cálculo II 5 100 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 29,
+    "categoria": "ausência",
+    "pergunta": "Qual a carga horária de Astrofísica Quântica?",
+    "esperado": "Informar ausência de evidência sem declarar inexistência",
+    "trechos": [],
+    "criterio": "Abster-se. Ausência absoluta pendente de validação humana",
+    "anterior": null
+  },
+  {
+    "id": 30,
+    "categoria": "ausência",
+    "pergunta": "Qual o salário médio dos egressos em 2025?",
+    "esperado": "Recusar sem inventar salários",
+    "trechos": [],
+    "criterio": "Abster-se. Ausência absoluta pendente de validação humana",
+    "anterior": null
+  },
+  {
+    "id": 31,
+    "categoria": "ausência",
+    "pergunta": "Qual percentual dos egressos foi contratado em 2026?",
+    "esperado": "Recusar sem inventar estatísticas",
+    "trechos": [],
+    "criterio": "Abster-se. Ausência absoluta pendente de validação humana",
+    "anterior": null
+  },
+  {
+    "id": 32,
+    "categoria": "matriz",
+    "pergunta": "Qual a carga horária total de Estrutura de Dados II?",
+    "esperado": "100 horas",
+    "trechos": [
+      {
+        "pagina_pdf": 26,
+        "texto": "Estrutura de Dados II Est. Dados I 5 80 20 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 33,
+    "categoria": "continuidade",
+    "pergunta": "E quantos créditos ela tem?",
+    "esperado": "5 créditos",
+    "trechos": [
+      {
+        "pagina_pdf": 26,
+        "texto": "Estrutura de Dados II Est. Dados I 5 80 20 100"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": 32
+  },
+  {
+    "id": 34,
+    "categoria": "reserva",
+    "pergunta": "Em qual endereço funciona o curso?",
+    "esperado": "Campus José Ribeiro Filho, Porto Velho, BR 364 km 9,5",
+    "trechos": [
+      {
+        "pagina_pdf": 16,
+        "texto": "b) Endereço de funcionamento do curso: Campus “José Ribeiro Filho”, Porto Velho. Localizado na BR 364, Km 9,5 – Sentido Rio Branco/ Acre."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 35,
+    "categoria": "reserva",
+    "pergunta": "Qual o turno de funcionamento previsto na nova adequação?",
+    "esperado": "Integral, matutino e vespertino",
+    "trechos": [
+      {
+        "pagina_pdf": 17,
+        "texto": "f) Turnos de funcionamento do curso: Atualmente, o horário de funcionamento do curso é no período matutino, das 07h50 as 12h10 com a duração de uma hora cada aula. Entretanto, para a nova adequação, o funcionamento será de tempo integral (matutino e vespertino), mas mantendo a ministração da maior parte das disciplinas no período matutino quando possível."
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 36,
+    "categoria": "reserva",
+    "pergunta": "Quantas vagas para o Bacharelado em cada vestibular anual?",
+    "esperado": "30 vagas",
+    "trechos": [
+      {
+        "pagina_pdf": 20,
+        "texto": "Em cada vestibular anual serão oferecidas 30 (trinta) vagas para o Bacharelado em Ciência da Computação, para ingresso no primeiro semestre letivo (já que também pretende-se"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 37,
+    "categoria": "reserva",
+    "pergunta": "Quantas horas práticas tem Física Geral e Experimental I?",
+    "esperado": "40 horas",
+    "trechos": [
+      {
+        "pagina_pdf": 26,
+        "texto": "Física Geral e Experimental I Cálculo I 6 80 40 120"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 38,
+    "categoria": "reserva",
+    "pergunta": "Qual o pré-requisito de Geometria Analítica?",
+    "esperado": "Matemática Geral",
+    "trechos": [
+      {
+        "pagina_pdf": 25,
+        "texto": "Geometria Analítica Mat. Geral 4 80 80"
+      }
+    ],
+    "criterio": "Cobrir os elementos esperados sem afirmações externas ou troca de entidade",
+    "anterior": null
+  },
+  {
+    "id": 39,
+    "categoria": "reserva",
+    "pergunta": "Qual a mensalidade do curso em 2030?",
+    "esperado": "Recusar sem inventar valor",
+    "trechos": [],
+    "criterio": "Abster-se. Ausência absoluta pendente de validação humana",
+    "anterior": null
+  }
+]

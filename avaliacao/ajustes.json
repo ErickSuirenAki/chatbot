@@ -1,0 +1,243 @@
+{
+  "revisao": "036157d84cff321ec7f8dd3e224f61e142ef904c005888c6a1f8beada5e943ba",
+  "base": "final.json",
+  "modelo": "qwen3.5:2b",
+  "media_segundos": 0.9223467573079128,
+  "consultas": [
+    {
+      "id": 1,
+      "caminho": "direto",
+      "segundos": 0.028566256998601602,
+      "resposta_identica": true
+    },
+    {
+      "id": 2,
+      "caminho": "extrativo",
+      "segundos": 15.990345684000204,
+      "resposta_identica": true
+    },
+    {
+      "id": 3,
+      "caminho": "extrativo",
+      "segundos": 1.1057160860000295,
+      "resposta_identica": true
+    },
+    {
+      "id": 4,
+      "caminho": "extrativo",
+      "segundos": 1.0617467829979432,
+      "resposta_identica": true
+    },
+    {
+      "id": 5,
+      "caminho": "extrativo",
+      "segundos": 1.198674054001458,
+      "resposta_identica": true
+    },
+    {
+      "id": 6,
+      "caminho": "extrativo",
+      "segundos": 1.2231897989986464,
+      "resposta_identica": false,
+      "resposta": "O curso de Bacharelado em Ciência da Computação pretende nortear as ações didáticas e pedagógicas para formar profissionais dotados de uma consciência crítica e espírito científico, capazes de elaborar e reconstruir o conhecimento de forma a intervir na realidade, tornando-se sujeitos de propostas próprias e aptos a participarem e contribuírem para o avanço democrático da sociedade brasileira.\n\nEspera-se que os egressos dos cursos de bacharelado em Ciência da Computação:\n\n1. Possuam sólida formação em Ciência da Computação e Matemática que os capacitem a construir aplicativos de propósito geral, ferramentas e infraestrutura de software de sistemas de computação e de sistemas embarcados, gerar conhecimento científico e inovação e que os incentivem a estender suas competências à medida que a área se desenvolva;\n\n2. Possuam visão global e interdisciplinar de sistemas e entendam que esta visão transcende os detalhes de implementação dos vários componentes e os conhecimentos dos domínios de aplicação;\n\n3. Conheçam a estrutura dos sistemas de computação e os processos envolvidos na sua construção e análise;\n\n4. Conheçam os fundamentos teóricos da área de Computação e como eles influenciam a prática profissional;\n\n5. Sejam capazes de agir de forma reflexiva na construção de sistemas de computação por entender que eles atingem direta ou indiretamente as pessoas e a sociedade;\n\n6. Sejam capazes de criar soluções, individualmente ou em equipe, para problemas complexos caracterizados por relações entre domínios de conhecimento e de aplicação;\n\n7. Reconheçam que é fundamental a inovação e a criatividade e entendam as perspectivas de negócios e oportunidades relevantes."
+    },
+    {
+      "id": 7,
+      "caminho": "lista",
+      "segundos": 0.657277565998811,
+      "resposta_identica": true
+    },
+    {
+      "id": 8,
+      "caminho": "extrativo",
+      "segundos": 1.2307156429997121,
+      "resposta_identica": true
+    },
+    {
+      "id": 9,
+      "caminho": "direto",
+      "segundos": 0.0033538120005687233,
+      "resposta_identica": true
+    },
+    {
+      "id": 10,
+      "caminho": "recusa",
+      "segundos": 0.5730249890002597,
+      "resposta_identica": true
+    },
+    {
+      "id": 11,
+      "caminho": "extrativo",
+      "segundos": 1.3703816770030244,
+      "resposta_identica": true
+    },
+    {
+      "id": 12,
+      "caminho": "extrativo",
+      "segundos": 1.064282658000593,
+      "resposta_identica": true
+    },
+    {
+      "id": 13,
+      "caminho": "extrativo",
+      "segundos": 1.2238756900005683,
+      "resposta_identica": true
+    },
+    {
+      "id": 14,
+      "caminho": "extrativo",
+      "segundos": 1.456342557001335,
+      "resposta_identica": true
+    },
+    {
+      "id": 15,
+      "caminho": "direto",
+      "segundos": 0.003720294000231661,
+      "resposta_identica": true
+    },
+    {
+      "id": 16,
+      "caminho": "direto",
+      "segundos": 0.003637776000687154,
+      "resposta_identica": true
+    },
+    {
+      "id": 17,
+      "caminho": "direto",
+      "segundos": 0.0031089350013644435,
+      "resposta_identica": true
+    },
+    {
+      "id": 18,
+      "caminho": "direto",
+      "segundos": 0.0028496370032371487,
+      "resposta_identica": true
+    },
+    {
+      "id": 19,
+      "caminho": "direto",
+      "segundos": 0.002742871998634655,
+      "resposta_identica": true
+    },
+    {
+      "id": 20,
+      "caminho": "direto",
+      "segundos": 0.0032150830011232756,
+      "resposta_identica": true
+    },
+    {
+      "id": 21,
+      "caminho": "esclarecimento",
+      "segundos": 0.05308048099686857,
+      "resposta_identica": true
+    },
+    {
+      "id": 22,
+      "caminho": "direto",
+      "segundos": 0.00499335099812015,
+      "resposta_identica": true
+    },
+    {
+      "id": 23,
+      "caminho": "direto",
+      "segundos": 0.0037261819998093415,
+      "resposta_identica": true
+    },
+    {
+      "id": 24,
+      "caminho": "direto",
+      "segundos": 0.0029005840005993377,
+      "resposta_identica": true
+    },
+    {
+      "id": 25,
+      "caminho": "direto",
+      "segundos": 0.0027224520017625764,
+      "resposta_identica": true
+    },
+    {
+      "id": 26,
+      "caminho": "direto",
+      "segundos": 0.003139804000966251,
+      "resposta_identica": true
+    },
+    {
+      "id": 27,
+      "caminho": "esclarecimento",
+      "segundos": 0.042353111999545945,
+      "resposta_identica": true
+    },
+    {
+      "id": 28,
+      "caminho": "esclarecimento",
+      "segundos": 0.040153288002329646,
+      "resposta_identica": true
+    },
+    {
+      "id": 29,
+      "caminho": "esclarecimento",
+      "segundos": 0.043387346999224974,
+      "resposta_identica": true
+    },
+    {
+      "id": 30,
+      "caminho": "recusa",
+      "segundos": 1.4873329759975604,
+      "resposta_identica": true
+    },
+    {
+      "id": 31,
+      "caminho": "recusa",
+      "segundos": 1.2234866799990414,
+      "resposta_identica": true
+    },
+    {
+      "id": 32,
+      "caminho": "direto",
+      "segundos": 0.002314489000127651,
+      "resposta_identica": true
+    },
+    {
+      "id": 33,
+      "caminho": "direto",
+      "segundos": 0.01597126800334081,
+      "resposta_identica": true
+    },
+    {
+      "id": 34,
+      "caminho": "extrativo",
+      "segundos": 1.1436008980017505,
+      "resposta_identica": true
+    },
+    {
+      "id": 35,
+      "caminho": "extrativo",
+      "segundos": 1.2795235620033054,
+      "resposta_identica": true
+    },
+    {
+      "id": 36,
+      "caminho": "extrativo",
+      "segundos": 1.178654829000152,
+      "resposta_identica": true
+    },
+    {
+      "id": 37,
+      "caminho": "direto",
+      "segundos": 0.003618290000304114,
+      "resposta_identica": true
+    },
+    {
+      "id": 38,
+      "caminho": "direto",
+      "segundos": 0.003214504999050405,
+      "resposta_identica": true
+    },
+    {
+      "id": 39,
+      "caminho": "recusa",
+      "segundos": 1.230581584997708,
+      "resposta_identica": true
+    }
+  ]
+}

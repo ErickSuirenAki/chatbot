@@ -123,7 +123,8 @@ class InterfaceTest(unittest.TestCase):
         import streamlit as st
         from streamlit.runtime.scriptrunner_utils.script_run_context import ScriptRunContext
 
-        self.preparar_app(['A' * 651, 'B', 'B', 'C', 'DESCARTADO'])
+        fonte = "Objetivo geral do curso " + "formar profissionais " * 32 + "para a região."
+        self.preparar_app([fonte, fonte, "Outra seção"])
         eventos = []
         enviar = ScriptRunContext.enqueue
 
@@ -136,8 +137,8 @@ class InterfaceTest(unittest.TestCase):
             return enviar(ctx, msg)
 
         self.linhas.return_value = [
-            b'{"thinking":"privado"}', b'{"response":"Parte"}',
-            b'{"response":" final"}', b'{"done":true}'
+            b'{"thinking":"privado"}', json.dumps({"response": '{"fonte":'}).encode(),
+            b'{"response":"1}"}', b'{"done":true}'
         ]
         with patch.object(ScriptRunContext, 'enqueue', observar), patch.object(
             st.sidebar, 'download_button', wraps=st.sidebar.download_button
@@ -147,20 +148,20 @@ class InterfaceTest(unittest.TestCase):
         inicio = textos.index('Consultando o PPC do curso...')
         self.assertEqual(textos[inicio:], [
             'Consultando o PPC do curso...', 'Elaborando resposta...',
-            'Parte', 'Parte final'
+            *(fonte[:i].strip() for i in range(120, len(fonte), 120)), fonte
         ])
         self.assertEqual(len({p for p, _ in eventos[inicio:inicio+4]}), 1)
-        trechos = ['A' * 650, 'B', 'C']
-        self.assertEqual(mensagens[-1], {'role': 'assistant', 'content': 'Parte final', 'trechos_ppc': trechos})
+        trechos = [fonte]
+        self.assertEqual(mensagens[-1], {'role': 'assistant', 'content': fonte, 'trechos_ppc': trechos})
         self.assertEqual(len(mensagens), 2)
         prompt = self.post.call_args.kwargs['json']['prompt']
-        self.assertIn('Trechos do PPC:\n' + '\n\n'.join(trechos) + '\n\nPergunta:', prompt)
+        self.assertIn('Trechos do PPC:\n[1] ' + fonte, prompt)
         self.assertFalse(self.app.expander)
         self.assertFalse(self.app.text)
         self.assertEqual(json.loads(exportar.call_args.kwargs['data']), self.app.session_state['todas_conversas'])
         self.busca.return_value = ['Outro trecho']
         self.perguntar('Qual o endereço do curso?')
-        self.assertNotIn('A' * 650, self.post.call_args.kwargs['json']['prompt'])
+        self.assertNotIn(fonte, self.post.call_args.kwargs['json']['prompt'])
 
     def test_sem_contexto_e_direta(self):
         self.preparar_app([])
@@ -197,8 +198,8 @@ class InterfaceTest(unittest.TestCase):
                 self.assertNotIn('Documento', self.app.error[-1].value)
 
     def test_historico_antigo_e_alternancia(self):
-        self.preparar_app(['Fonte original'])
-        self.linhas.return_value = [b'{"response":"Resultado","done":true}']
+        self.preparar_app(['Objetivo do curso — formar docentes.'])
+        self.linhas.return_value = [json.dumps({"response": '{"fonte":1}', "done": True}).encode()]
         mensagens = self.perguntar()
         mensagens.append({'role': 'assistant', 'content': 'Mensagem antiga'})
         app = self.app.run()
@@ -210,10 +211,21 @@ class InterfaceTest(unittest.TestCase):
         self.assertFalse(app.expander)
         app.sidebar.radio[0].set_value(primeira).run()
         self.assertFalse(app.expander)
-        self.assertTrue(any(m.value == 'Resultado' for m in app.markdown))
+        self.assertTrue(any(m.value == 'Objetivo do curso — formar docentes.' for m in app.markdown))
         app.sidebar.selectbox(key='curso').select('Pedagogia — Licenciatura — Ji-Paraná — PPC 2018').run()
         self.assertFalse(app.expander)
         app.sidebar.selectbox(key='curso').select(curso).run()
         self.assertFalse(app.expander)
-        self.assertTrue(any(m.value == 'Resultado' for m in app.markdown))
+        self.assertTrue(any(m.value == 'Objetivo do curso — formar docentes.' for m in app.markdown))
         self.post.assert_called_once()
+
+    def test_programacao_apos_esclarecimento(self):
+        self.preparar_app([])
+        self.perguntar("Qual é o pré-requisito de Programação II?")
+        aviso = self.perguntar("E qual é a carga horária dessa disciplina?")[-1]["content"]
+        self.assertIn("**Programação I**", aviso)
+        self.assertIn("**Programação II**", aviso)
+        resposta = self.perguntar("Programação II.")[-1]["content"]
+        self.assertEqual(resposta, "A carga horária total de **Programação II** é de **100h**.")
+        self.post.assert_not_called()
+        self.busca.assert_not_called()

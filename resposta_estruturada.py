@@ -109,23 +109,23 @@ class BaseDisciplinas:
                 continue
             for periodo, disciplinas in modulo.MATRIZ_CURRICULAR.items():
                 for disciplina in disciplinas:
-                    base._adicionar({**disciplina, "curso": curso_id, "periodo": periodo if periodo else None,
+                    base._adicionar({**disciplina, "curso": curso_id, "tipo": "disciplina", "periodo": periodo if periodo else None,
                                      "source": f"{info['pasta']}/tabela.py"})
             for disciplina in modulo.ELETIVAS:
-                base._adicionar({**disciplina, "curso": curso_id,
+                base._adicionar({**disciplina, "curso": curso_id, "tipo": "disciplina_eletiva",
                                  "source": f"{info['pasta']}/tabela.py"})
         return base
 
     def buscar_disciplina(self, curso_id: str, pergunta_normalizada: str, corte: float = 0.86):
         registros = self.todas_por_curso.get(curso_id, [])
-        codigos = [m for m in registros if m.get("disciplina_id") and m.get("codigo")
+        codigos = [m for m in registros if m.get("codigo")
                    and re.search(r"(?<!\w)" + re.escape(norm(m["codigo"])) + r"(?!\w)", pergunta_normalizada)]
         if codigos:
             return codigos[0] if len(codigos) == 1 else None
         nomes = {norm(m["disciplina"]) for m in registros}
         exatos = [n for n in nomes if re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", pergunta_normalizada)]
         # Um nome curto pode estar contido em outro (ex.: Educação Inclusiva).
-        exatos = [n for n in exatos if not any(n != outro and n in outro for outro in exatos)]
+        exatos = [n for n in exatos if not any(n != outro and re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", outro) for outro in exatos)]
         if len(exatos) > 1:
             return None  # Comparações exigem uma resposta com mais de uma ficha.
         if exatos:
@@ -287,6 +287,25 @@ def _responder_matriz(q, alvo, registros, intencao):
     return None
 
 
+def cadeia_legada(alvo, base, curso):
+    fila, vistos, linhas = [alvo], set(), []
+    for ficha in fila:
+        nome = ficha["disciplina"]
+        if nome in vistos:
+            continue
+        vistos.add(nome)
+        pre = ficha.get("prereq")
+        if isinstance(pre, str):
+            pre = [p.strip() for p in pre.split(",") if p.strip()]
+        valores = ", ".join(pre) if pre else "sem requisitos informados"
+        linhas.append(f"- **{nome}** — {valores}")
+        for requisito in pre or []:
+            opcoes = [m for m in base.todas_por_curso[curso] if norm(m["disciplina"]) == norm(requisito)]
+            if len(opcoes) == 1:
+                fila.append(opcoes[0])
+    return "Cadeia de pré-requisitos\n\n" + "\n".join(linhas)
+
+
 def responder_direto(pergunta: str, base: BaseDisciplinas, curso_id: str):
     q_norm = norm(pergunta)
 
@@ -295,6 +314,21 @@ def responder_direto(pergunta: str, base: BaseDisciplinas, curso_id: str):
     if not disciplina_meta:
         return None
 
+    nome = disciplina_meta["disciplina"]
+    if "registro" not in disciplina_meta:
+        if "cadeia" in q_norm or "pre-requisitos indiretos" in q_norm:
+            return cadeia_legada(disciplina_meta, base, curso_id)
+        if re.search(r"\b(?:natureza|obrigatori[ao]|optativa|eletiva)\b", q_norm) and not intencao:
+            tipo = disciplina_meta.get("tipo")
+            if tipo in ("disciplina_eletiva", "disciplina"):
+                natureza = "optativa" if tipo == "disciplina_eletiva" else "obrigatória"
+                return f"**{nome}** consta como {natureza} na matriz."
+        if "codigo" in q_norm and not intencao:
+            return f"Código de **{nome}** — " + (str(disciplina_meta.get("codigo") or "não informado na matriz."))
+        if re.search(r"\bco-?requisito", q_norm):
+            return f"Não encontrei correquisitos de **{nome}** na matriz."
+    if intencao == "ch" and "carga horaria" in q_norm and "teorica" not in q_norm:
+        intencao = "total"
     if "registro" in disciplina_meta:
         resposta = _responder_matriz(q_norm, disciplina_meta, base.todas_por_curso[curso_id], intencao)
         if resposta:
@@ -361,18 +395,58 @@ def responder_estruturado(pergunta: str, base: BaseDisciplinas, curso_id: str):
         return resposta
     return responder_direto(pergunta, base, curso_id)
 
+CONSULTAS = {
+    'dependentes': 'Quais disciplinas dependem diretamente',
+    'prereq': 'Quais são os pré-requisitos', 'cr': 'Quantos créditos tem',
+    'ch': 'Qual a carga horária teórica', 'apcc': 'Quantas horas práticas tem',
+    'total': 'Qual a carga horária total', 'periodo': 'Qual o período',
+}
+
+
+def retomar_escolha(pergunta, historico, base, curso):
+    """O par pergunta/esclarecimento da conversa atual vale por um único turno."""
+    if len(historico) < 2:
+        return None
+    anterior, aviso = historico[-2:]
+    if anterior.get("role") != "user" or aviso.get("role") != "assistant":
+        return None
+    texto = aviso.get("content", "")
+    if texto.startswith("Você quer saber de qual destas disciplinas: "):
+        opcoes = re.findall(r"\*\*(.+?)\*\*", texto)
+    elif texto.startswith("Qual disciplina você quer consultar? "):
+        opcoes = texto.split("? ", 1)[1].rstrip("?").split(" ou ")
+    else:
+        return None
+    escolha = norm(pergunta).rstrip(" .!?")
+    nomes = {m["disciplina"] for m in base.todas_por_curso.get(curso, [])}
+    selecionadas = [n for n in opcoes if n in nomes and norm(n) == escolha]
+    if len(selecionadas) != 1:
+        return None
+    q = norm(anterior["content"])
+    campo = detectar_intencao(q)
+    if campo == "ch" and "teorica" not in q:
+        campo = "total"
+    if campo in CONSULTAS:
+        return f"{CONSULTAS[campo]} de {selecionadas[0]}?"
+    return None
+
+
 def resolver_continuacao(pergunta: str, historico: list, base: BaseDisciplinas, curso_id: str):
     """Resolve referências curtas antes da consulta estruturada e da busca RAG.
 
     Retorna (pergunta explícita, esclarecimento). Referências ambíguas nunca
     são enviadas ao modelo para escolher uma disciplina por conta própria.
     """
+    retomada = retomar_escolha(pergunta, historico, base, curso_id)
+    if retomada:
+        return retomada, None
     q = norm(pergunta)
     referencia = re.search(
         r"\b(?:ess[ae](?:\s+(?:dai|ai|disciplina|materia))?|dess[ae]|ness[ae]|ela|dela|nela|a anterior)\b", q
     )
     cursar = bool(re.search(r"\b(?:cursar|ter cursado)\b", q))
-    continuacao = referencia or (q.startswith('e ') and cursar)
+    elipse = re.fullmatch(r"e (?:qual (?:e )?(?:o |a )?)?(?:a |o )?(?:carga horaria|periodo|pre-requisitos|quantos creditos)[?!. ]*", q)
+    continuacao = referencia or elipse or (q.startswith('e ') and cursar)
     if not continuacao:
         return pergunta, None
 
@@ -402,16 +476,21 @@ def resolver_continuacao(pergunta: str, historico: list, base: BaseDisciplinas, 
     # Após listar dependentes, o assunto continua sendo a matéria de origem.
     if texto.startswith('voce precisa ter sido aprovado em '):
         texto = texto.split(' para cursar estas disciplinas', 1)[0]
-    # Na resposta sobre pré-requisitos, "essa daí" aponta para o requisito
-    # apresentado, não para a disciplina da pergunta anterior.
+    # Uma cadeia explícita de requisitos pode prosseguir. Uma nova pergunta
+    # sobre “essa disciplina” precisa distinguir origem e requisito.
     marcador = re.search(r'precisa ter cursado\s+', texto)
-    if marcador:
+    if marcador and not elipse and not re.search(r"\b(?:dess[ae]|ess[ae]) (?:disciplina|materia)\b", q):
         texto = texto[marcador.end():].split(', que ', 1)[0]
     nomes = {m['disciplina'] for m in base.todas_por_curso.get(curso_id, [])}
     encontrados = [nome for nome in nomes if re.search(r'(?<!\w)' + re.escape(norm(nome)) + r'(?!\w)', texto)]
     encontrados = [nome for nome in encontrados if not any(
-        nome != outro and norm(nome) in norm(outro) for outro in encontrados
+        nome != outro and re.search(r"(?<!\w)" + re.escape(norm(nome)) + r"(?!\w)", norm(outro)) for outro in encontrados
     )]
+    if re.search(r"\b(?:dess[ae]|ess[ae]) (?:disciplina|materia)\b", q):
+        anterior = next((m["content"] for m in reversed(historico) if m["role"] == "user"), "")
+        alvo = base.buscar_disciplina(curso_id, norm(anterior))
+        if alvo and alvo["disciplina"] not in encontrados:
+            encontrados.append(alvo["disciplina"])
     if len(encontrados) != 1:
         if encontrados:
             opcoes = ', '.join(f'**{nome}**' for nome in sorted(encontrados))
@@ -429,12 +508,8 @@ def resolver_continuacao(pergunta: str, historico: list, base: BaseDisciplinas, 
     ):
         ultima_pergunta = next((m.get('content', '') for m in reversed(historico) if m.get('role') == 'user'), '')
         intencao = detectar_intencao(norm(ultima_pergunta))
-    consultas = {
-        'dependentes': 'Quais disciplinas dependem diretamente',
-        'prereq': 'Quais são os pré-requisitos', 'cr': 'Quantos créditos tem',
-        'ch': 'Qual a carga horária teórica', 'apcc': 'Quantas horas práticas tem',
-        'total': 'Qual a carga horária total', 'periodo': 'Qual o período',
-    }
-    if intencao not in consultas:
+    if intencao == "ch" and "teorica" not in q and (elipse or "disciplina" in q):
+        intencao = "total"
+    if intencao not in CONSULTAS:
         return f'{pergunta.rstrip('? .')} (sobre a disciplina {nome})?', None
-    return f'{consultas[intencao]} de {nome}?', None
+    return f'{CONSULTAS[intencao]} de {nome}?', None
