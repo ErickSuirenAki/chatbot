@@ -14,7 +14,7 @@ import tempfile
 from banco_utils import MODELO_EMBEDDINGS
 from busca_ppc import preparar_trechos
 from cursos_config import LEGADOS
-from indexacao_ppc import caminho_seguro, hashes_indice, pasta_versoes, validar_curso, validar_registros, validar_extracao
+from indexacao_ppc import caminho_seguro, hashes_indice, pasta_versoes, validar_curso, validar_registros, validar_extracao, validar_paginas
 from resposta_estruturada import BaseDisciplinas
 
 HEX = re.compile("[0-9a-f]{64}")
@@ -96,6 +96,7 @@ def _extrair(pasta, curso, selo=None):
             raise ValueError("PDF ou matriz incompatível com os registros.")
         if e["pipeline_versao"] == 2 and len(textos) != dados["qualidade"]["fragmentos"]:
             raise ValueError("Quantidade de fragmentos de PDF inconsistente.")
+        validar_paginas(e, dados.get("qualidade"), docs)
         validar_registros(colecao, docs, ids)
         vetor = colecao.get(ids=ids[:1], include=["embeddings"])["embeddings"][0]
         if len(vetor) != 1024 or not colecao.query(
@@ -112,6 +113,8 @@ def _referencia(e, revisao, selo):
     info = {k: e.get(k, defaults.get(k)) for k in ("nome", "campus", "versao")}
     if not all(isinstance(v, str) and v.strip() for v in info.values()):
         raise ValueError("Metadados insuficientes para publicação.")
+    if "escopo" in e:
+        info["delimitado"] = len(e["escopo"]) != e["total_original"]
     return dict(info, revisao=revisao, selo=selo, pdf_sha256=e["pdf_sha256"])
 
 
@@ -145,6 +148,11 @@ def _decodificar(bruto):
         curso = evento["curso"]
         validar_curso(curso)
         ref = evento["publicacao"]
+        if evento["acao"] == "reativar_legado":
+            if ref is not None or curso not in LEGADOS or estados.get(curso, False) is not None:
+                raise ValueError("Reativação inválida.")
+            del estados[curso]
+            continue
         if evento["acao"] == "desativar":
             if ref is not None:
                 raise ValueError("Desativação inválida.")
@@ -216,7 +224,10 @@ def _alterar(raiz, curso, acao, revisao=None):
         anteriores = [e["publicacao"] for e in dados["historico"]
                       if e["curso"] == curso and e["publicacao"]]
         ref = None
-        if acao == "desativar":
+        if acao == "reativar_legado":
+            if anteriores or curso not in LEGADOS or dados["cursos"].get(curso, False) is not None:
+                raise ValueError("Somente um legado desativado sem migração pode ser restaurado.")
+        elif acao == "desativar":
             if curso not in LEGADOS and not anteriores:
                 raise ValueError("Curso não publicado.")
         else:
@@ -227,13 +238,16 @@ def _alterar(raiz, curso, acao, revisao=None):
             ref, _, _ = _extrair(pasta, curso, previa["selo"] if previa else None)
             if previa and previa != ref:
                 raise ValueError("Revisão alterada após publicação.")
-        if curso not in dados["cursos"] or dados["cursos"][curso] != ref:
+        if acao == "reativar_legado" or curso not in dados["cursos"] or dados["cursos"][curso] != ref:
+            estados = {**dados["cursos"], curso: ref}
+            if acao == "reativar_legado":
+                del estados[curso]
             evento = dict(curso=curso, acao=acao, publicacao=ref,
                           data=datetime.now(timezone.utc).isoformat())
             _gravar(raiz, dict(dados, versao=dados["versao"] + 1,
-                               cursos={**dados["cursos"], curso: ref},
+                               cursos=estados,
                                historico=[*dados["historico"], evento]))
-        return {"estado": "desativado"} if ref is None else dict(ref, estado="publicado")
+        return status(raiz, curso)
 
 
 def publicar(raiz, curso, revisao):
@@ -242,6 +256,10 @@ def publicar(raiz, curso, revisao):
 
 def reverter(raiz, curso, revisao):
     return _alterar(raiz, curso, "reverter", revisao)
+
+
+def reativar_legado(raiz, curso):
+    return _alterar(raiz, curso, "reativar_legado")
 
 
 def desativar(raiz, curso):

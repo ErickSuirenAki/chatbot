@@ -93,7 +93,7 @@ def preparar_documentos_curso(curso_id, info, modo="auto"):
 
 
 def entradas_revisao(curso_id, info, modo="auto"):
-    tabela = Path(info["pasta"]) / "tabela.py"
+    tabela = Path(info["pasta"]) / "tabela.py" if info.get("pasta") else None
     # Metadados estáveis dos cursos legados permanecem no catálogo de migração.
     legado = LEGADOS.get(curso_id, {})
     extras = {}
@@ -102,7 +102,7 @@ def entradas_revisao(curso_id, info, modo="auto"):
     return {
         **extras, "curso": curso_id, "nome": info["nome"],
         "pdf_sha256": validar_pdf(curso_id, info),
-        "tabela_sha256": hashlib.sha256(tabela.read_bytes()).hexdigest() if tabela.is_file() else None,
+        "tabela_sha256": hashlib.sha256(tabela.read_bytes()).hexdigest() if tabela is not None and tabela.is_file() else None,
         "docling": version("docling"), "modelo": MODELO_EMBEDDINGS,
         "normalizar": True, "chunk_size": TAMANHO_FRAGMENTO, "chunk_overlap": SOBREPOSICAO,
         "pipeline_versao": 2, "extracao": configuracao(modo),

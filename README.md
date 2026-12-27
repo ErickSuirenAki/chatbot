@@ -301,8 +301,8 @@ python administrar_ppcs.py desativar --curso "$curso"
 ```
 
 Uma nova publicação reativa o curso. A desativação também pode ocultar um
-curso legado sem publicação anterior. Para reativá-lo é preciso publicar uma
-revisão individual. As revisões permanecem em `chroma_db/cursos/<id>/versoes/`.
+curso legado sem publicação anterior. O painel permite restaurar esse estado
+legado ou publicar uma revisão individual. As revisões permanecem em `chroma_db/cursos/<id>/versoes/`.
 Preserve `chroma_db/publicacoes.json` junto com elas nos backups. Ele contém o
 histórico e as desativações. Sua ausência seleciona o catálogo inicial de
 `cursos_legados.json`, que identifica os 62 cursos da migração.
@@ -316,3 +316,11 @@ um volume de testes.
 
 Consulte [OCR.md](OCR.md) para diagnosticar páginas, testar uma amostra sem
 embeddings, interpretar os indicadores e indexar um PPC depois da conferência.
+
+### Administração de PPCs
+
+O [guia do painel administrativo](PAINEL.md) descreve o acesso restrito em
+`painel_admin.py`, a fila persistente de `worker_ppc.py`, a seleção de páginas
+de PDFs compartilhados, a conferência do OCR e a publicação manual. A aplicação
+dos estudantes continua em `appOllamaLocal.py` e dispensa login. O perfil
+Compose `administracao` é opcional. Configure as credenciais antes de usá-lo.

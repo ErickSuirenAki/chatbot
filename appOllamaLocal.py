@@ -28,7 +28,7 @@ MODEL = os.getenv("PPC_OLLAMA_MODEL", "llama3.1")
 
 st.set_page_config(page_title="Assistente de Cursos - UNIR", page_icon=":material/school:", layout="wide")
 
-CHROMA_PATH = "./chroma_db"
+CHROMA_PATH = os.getenv("PPC_CHROMA_DIR", "./chroma_db")
 
 
 logger = logging.getLogger(__name__)
@@ -114,7 +114,9 @@ curso_atual = nomes_cursos[nome_selecionado]
 
 info_atual = CURSOS[curso_atual]
 publicado = "revisao" in info_atual
-conferido = not publicado or info_atual["pdf_sha256"] == LEGADOS.get(curso_atual, {}).get("pdf_conferido")
+conferido = not publicado or (
+    not info_atual.get("delimitado") and info_atual["pdf_sha256"] == LEGADOS.get(curso_atual, {}).get("pdf_conferido")
+)
 if anterior and anterior not in CURSOS:
     st.warning("O curso anteriormente selecionado foi desativado. Confira a seleção atual.")
 

@@ -72,7 +72,7 @@ def validar_registros(banco, docs, ids):
                 raise ValueError(f"Embedding inválido em {chave}.")
 
 
-def gravar_indice(pasta, docs, ids):
+def gravar_indice(pasta, docs, ids, progresso=None):
     from chromadb import PersistentClient
     from langchain_chroma import Chroma
 
@@ -81,7 +81,10 @@ def gravar_indice(pasta, docs, ids):
         banco = Chroma(client=cliente, embedding_function=carregar_embeddings())
         for inicio in range(0, len(ids), LOTE):
             banco.add_documents(docs[inicio:inicio + LOTE], ids=ids[inicio:inicio + LOTE])
-            print(f"Vetores gravados: {min(inicio + LOTE, len(ids))}/{len(ids)}", flush=True)
+            mensagem = f"Vetores gravados: {min(inicio + LOTE, len(ids))}/{len(ids)}"
+            print(mensagem, flush=True)
+            if progresso:
+                progresso(mensagem)
     with PersistentClient(path=str(pasta)) as cliente:
         banco = Chroma(client=cliente, create_collection_if_not_exists=False)
         validar_registros(banco, docs, ids)
@@ -131,9 +134,25 @@ def validar_extracao(entradas, qualidade):
             or qualidade["fragmentos"] <= 0):
         raise ValueError("Metadados de extração inconsistentes.")
     validar_qualidade(qualidade)
+    if "escopo" in entradas:
+        from extracao_ppc import validar_escopo
+        paginas = entradas["escopo"]
+        validar_escopo(paginas, entradas["total_original"])
+        if (qualidade["total"] != len(paginas) or qualidade["paginas"] != paginas
+                or len(qualidade["brancas_ids"]) != qualidade["brancas"]
+                or not set(qualidade["brancas_ids"]).issubset(paginas)
+                or not re.fullmatch("[0-9a-f]{64}", entradas["relatorio_sha256"])):
+            raise ValueError("Escopo incompleto ou sem relatório.")
 
 
-def construir_revisao(raiz, curso_id, ler_entradas, preparar):
+def validar_paginas(entradas, qualidade, docs):
+    if "escopo" in entradas:
+        esperado = set(entradas["escopo"]) - set(qualidade["brancas_ids"])
+        if {d.metadata.get("pagina_original") for d in docs} != esperado:
+            raise ValueError("Os fragmentos divergem das páginas autorizadas.")
+
+
+def construir_revisao(raiz, curso_id, ler_entradas, preparar, progresso=None):
     versoes = pasta_versoes(raiz, curso_id)
     curso = versoes.parent
     versoes.mkdir(parents=True, exist_ok=True)
@@ -157,7 +176,12 @@ def construir_revisao(raiz, curso_id, ler_entradas, preparar):
             ids = identificar_fragmentos(docs, entradas, revisao)
             qualidade = json.loads(docs[0].metadata.pop("qualidade", "null"))
             validar_extracao(entradas, qualidade)
-            gravar_indice(pasta, docs, ids)
+            validar_paginas(entradas, qualidade, docs)
+            if progresso:
+                gravar_indice(pasta, docs, ids, progresso)
+                progresso("Vetores conferidos. Validando a revisão.")
+            else:
+                gravar_indice(pasta, docs, ids)
             manifesto = {
                 "revisao_id": revisao, "entradas": entradas, "qualidade": qualidade,
                 "quantidade": len(ids), "arquivos": hashes_indice(pasta),

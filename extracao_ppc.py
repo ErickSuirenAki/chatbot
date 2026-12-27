@@ -75,7 +75,14 @@ def _pagina(p):
     return dict(classificar(texto, min(1, area/(w*h)), tinta), rotacao=p.get_rotation())
 
 
-def diagnosticar(caminho, intervalo=None, progresso=None):
+def validar_escopo(paginas, total):
+    if (not isinstance(paginas, list) or not paginas
+            or any(type(n) is not int or not 1 <= n <= total for n in paginas)
+            or paginas != sorted(set(paginas))):
+        raise ValueError("Escopo de páginas inválido.")
+
+
+def diagnosticar(caminho, intervalo=None, progresso=None, *, escopo=None):
     inicio = time.monotonic()
     paginas = []
     try:
@@ -84,14 +91,19 @@ def diagnosticar(caminho, intervalo=None, progresso=None):
             a, b = intervalo or (1, total)
             if not 1 <= a <= b <= total:
                 raise ValueError(f"Intervalo inválido para {total} páginas.")
-            for i in range(a, b+1):
+            if escopo is not None:
+                if intervalo is not None:
+                    raise ValueError("Amostra e escopo são incompatíveis.")
+                validar_escopo(escopo, total)
+            numeros = escopo if escopo is not None else range(a, b+1)
+            for posicao, i in enumerate(numeros, 1):
                 p = doc[i-1]
                 try:
                     paginas.append(dict(_pagina(p), pagina=i))
                 finally:
                     p.close()
-                if progresso and (i == b or (i-a+1) % 10 == 0):
-                    progresso(f"Diagnóstico concluído até a página {i} de {b}")
+                if progresso and (posicao == len(numeros) or posicao % 10 == 0):
+                    progresso(f"Diagnóstico de {posicao}/{len(numeros)} páginas (original {i})")
     except (pdfium.PdfiumError, OSError, RuntimeError) as erro:
         return dict(classificacao="invalido", erro=str(erro), paginas=paginas)
     contagem = Counter(p["tipo"] for p in paginas)
@@ -176,10 +188,14 @@ def validar_qualidade(resumo):
         raise ValueError("Extração incompleta ou insuficiente. Confira o relatório por página.")
 
 
-def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, reutilizar=True):
+def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, reutilizar=True, *, escopo=None, anteriores=None):
     inicio = time.monotonic()
     sha = sha_pdf(caminho)
-    chave = chave_cache(sha, cfg, intervalo)
+    if anteriores is not None and (reutilizar or not escopo or not set(anteriores).issubset(escopo)):
+        raise ValueError("Reprocessamento exige escopo autorizado e cache desativado.")
+    if intervalo is not None and escopo is not None:
+        raise ValueError("Não é permitido transformar uma amostra em escopo.")
+    chave = chave_cache(sha, cfg, intervalo if escopo is None else {"escopo": escopo})
     arquivo = Path(cache) / "extracao" / (chave + ".json")
     if reutilizar and arquivo.is_file():
         dados = json.loads(arquivo.read_text(encoding="utf8"))
@@ -191,15 +207,16 @@ def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, r
         progresso(f"Cache verificado em {arquivo}")
         return dados
 
-    diag = diagnosticar(caminho, intervalo, progresso)
+    diag = diagnosticar(caminho, intervalo, progresso, escopo=escopo)
     if diag["classificacao"] == "invalido":
         raise ValueError(diag.get("erro", "PDF sem conteúdo legível."))
     paginas = diag["paginas"]
     avisos, textos = [], []
     motor = anterior = None
     inicio_texto = 0
-    resumo = dict(total=diag["total"], nativas=0, ocr=0, brancas=0, falhas=0, validos=0,
-                  omitidas=diag["total"]-len(paginas), tabelas=0)
+    total = diag["total"] if escopo is None else len(escopo)
+    resumo = dict(total=total, nativas=0, ocr=0, brancas=0, falhas=0, validos=0,
+                  omitidas=total-len(paginas), tabelas=0)
     for p in paginas:
         numero = p["pagina"]
         metodo = p["metodo"] = estrategia(p, cfg["modo"])
@@ -210,17 +227,21 @@ def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, r
         if desabilitado:
             avisos.append(f"Página {numero} precisa de OCR, mas ele está desabilitado.")
             progresso(avisos[-1])
-        progresso(f"Extraindo página {numero}/{diag['total']} ({metodo})")
-        try:
-            if anterior != metodo:
-                if motor is not None:
-                    motor = None
-                    gc.collect()
-                motor = conversor(cfg, metodo == "ocr")
-                anterior = metodo
-            texto, tabelas, confianca = converter_pagina(motor, caminho, numero)
-        except Exception as erro:
-            raise RuntimeError(f"Falha em {metodo} na página {numero}: {erro}") from erro
+        if anteriores and numero in anteriores:
+            texto, tabelas, confianca = anteriores[numero]
+            progresso(f"Página {numero} mantida do relatório anterior.")
+        else:
+            progresso(f"Extraindo página {numero}/{diag['total']} ({metodo})")
+            try:
+                if anterior != metodo:
+                    if motor is not None:
+                        motor = None
+                        gc.collect()
+                    motor = conversor(cfg, metodo == "ocr")
+                    anterior = metodo
+                texto, tabelas, confianca = converter_pagina(motor, caminho, numero)
+            except Exception as erro:
+                raise RuntimeError(f"Falha em {metodo} na página {numero}: {erro}") from erro
         texto = texto.replace("<!-- image -->", "").strip()
         q = avaliar_texto(texto)
         p.update(saida=q, tabelas=tabelas)
@@ -260,6 +281,8 @@ def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, r
                   pico_processo_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     dados = dict(sha256=sha, config=cfg, diagnostico=diag, resumo=resumo, avisos=avisos,
                  markdown=md, texto_sha256=hashlib.sha256(md.encode()).hexdigest())
+    if escopo is not None:
+        dados["escopo"] = list(escopo)
     if reutilizar and not resumo["falhas"] and resumo["validos"] >= 60:
         _salvar(arquivo, dados)
         progresso(f"Extração salva em {arquivo}")
