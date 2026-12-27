@@ -311,3 +311,8 @@ Use armazenamento local com suporte a `flock` e substituição atômica.
 Reserve espaço temporário para uma cópia do índice por consulta semântica
 simultânea. A CLI aceita `--raiz CAMINHO` antes do comando para operar em
 um volume de testes.
+
+### OCR e avaliação de PDFs
+
+Consulte [OCR.md](OCR.md) para diagnosticar páginas, testar uma amostra sem
+embeddings, interpretar os indicadores e indexar um PPC depois da conferência.

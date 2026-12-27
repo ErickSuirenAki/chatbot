@@ -6,3 +6,7 @@ langchain-text-splitters==1.1.2
 langchain-core==1.4.3
 docling==2.115.0
 sentence-transformers==5.5.1
+# Diagnóstico e OCR explícitos em CPU
+pypdfium2==5.12.1
+rapidocr==3.9.2
+onnxruntime==1.26.0

@@ -42,8 +42,11 @@ class IndexacaoTest(unittest.TestCase):
 
     @staticmethod
     def documentos(curso, pasta, arquivo):
+        from extracao_ppc import sha_pdf
+        qualidade = json.dumps(dict(total=1, nativas=1, ocr=0, brancas=0, falhas=0, omitidas=0,
+                                    validos=100, fragmentos=3, pdf_sha256=sha_pdf(Path(pasta) / "ppc.pdf")))
         return [Document(page_content=f"Trecho {i}", metadata={
-            "curso": curso, "source": str(Path(pasta) / "ppc.pdf"), "Header 1": "Objetivos"
+            "qualidade": qualidade, "curso": curso, "source": str(Path(pasta) / "ppc.pdf"), "Header 1": "Objetivos"
         }) for i in range(3)]
 
     def conferir_global(self):

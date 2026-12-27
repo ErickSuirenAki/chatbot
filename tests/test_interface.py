@@ -30,6 +30,11 @@ class BancoSimulado:
 
 @unittest.skipIf(AppTest is None, 'Streamlit não instalado neste interpretador')
 class InterfaceTest(unittest.TestCase):
+    def setUp(self):
+        # Estes testes simulam o banco legado, mesmo com publicações locais ativas.
+        from publicacoes_ppc import LEGADOS
+        self.enterContext(patch("publicacoes_ppc.catalogo", return_value=LEGADOS))
+
     def test_consulta_e_falha_ollama(self):
         chroma = types.ModuleType('langchain_chroma')
         chroma.Chroma = BancoSimulado

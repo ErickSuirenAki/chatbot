@@ -81,6 +81,7 @@ def gravar_indice(pasta, docs, ids):
         banco = Chroma(client=cliente, embedding_function=carregar_embeddings())
         for inicio in range(0, len(ids), LOTE):
             banco.add_documents(docs[inicio:inicio + LOTE], ids=ids[inicio:inicio + LOTE])
+            print(f"Vetores gravados: {min(inicio + LOTE, len(ids))}/{len(ids)}", flush=True)
     with PersistentClient(path=str(pasta)) as cliente:
         banco = Chroma(client=cliente, create_collection_if_not_exists=False)
         validar_registros(banco, docs, ids)
@@ -121,6 +122,17 @@ def pasta_versoes(raiz, curso_id):
     return caminho_seguro(raiz, "cursos", curso_id, "versoes")
 
 
+def validar_extracao(entradas, qualidade):
+    if entradas["pipeline_versao"] == 1:
+        return
+    from extracao_ppc import validar_qualidade
+    if (entradas["pipeline_versao"] != 2 or entradas["extracao"]["versao"] != 2
+            or not qualidade or qualidade["pdf_sha256"] != entradas["pdf_sha256"]
+            or qualidade["fragmentos"] <= 0):
+        raise ValueError("Metadados de extração inconsistentes.")
+    validar_qualidade(qualidade)
+
+
 def construir_revisao(raiz, curso_id, ler_entradas, preparar):
     versoes = pasta_versoes(raiz, curso_id)
     curso = versoes.parent
@@ -134,6 +146,7 @@ def construir_revisao(raiz, curso_id, ler_entradas, preparar):
             if (dados.get("entradas") != entradas or dados.get("revisao_id") != revisao
                     or not dados.get("quantidade") or dados.get("arquivos") != hashes_indice(destino)):
                 raise ValueError("Revisão existente inconsistente. Nenhum arquivo foi substituído.")
+            validar_extracao(entradas, dados.get("qualidade"))
             print("Reutilizando revisão individual já verificada.")
             return destino
 
@@ -142,9 +155,11 @@ def construir_revisao(raiz, curso_id, ler_entradas, preparar):
             pasta = Path(tmp)
             docs = preparar()
             ids = identificar_fragmentos(docs, entradas, revisao)
+            qualidade = json.loads(docs[0].metadata.pop("qualidade", "null"))
+            validar_extracao(entradas, qualidade)
             gravar_indice(pasta, docs, ids)
             manifesto = {
-                "revisao_id": revisao, "entradas": entradas,
+                "revisao_id": revisao, "entradas": entradas, "qualidade": qualidade,
                 "quantidade": len(ids), "arquivos": hashes_indice(pasta),
             }
             (pasta / "revisao.json").write_text(

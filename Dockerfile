@@ -4,6 +4,7 @@ WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
+ENV PPC_OCR_MODELOS=/app/cache_ppcs/modelos-rapidocr
 
 RUN apt-get update && apt-get install -y \
     build-essential \

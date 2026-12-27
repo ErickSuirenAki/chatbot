@@ -3,8 +3,8 @@ from cursos_config import CURSOS, LEGADOS, carregar_tabela
 from pathlib import Path
 import hashlib
 import argparse
-import gc
-import tempfile
+import json
+from extracao_ppc import configuracao, diagnosticar, extrair, validar_qualidade
 from importlib.metadata import version
 from banco_utils import publicar_banco, carregar_embeddings, MODELO_EMBEDDINGS
 
@@ -13,45 +13,22 @@ TAMANHO_FRAGMENTO = 1000
 SOBREPOSICAO = 100
 
 
-def processar_pdf_do_curso(curso_id: str, pasta: str, arquivo_pdf: str | None = None):
-    caminho_pdf = arquivo_pdf or os.path.join(pasta, "ppc.pdf")
-    print(f"  Convertendo PDF ({caminho_pdf})...")
+def processar_pdf_do_curso(curso_id, pasta, arquivo_pdf=None, modo="auto"):
+    caminho = arquivo_pdf or os.path.join(pasta, "ppc.pdf")
+    dados = extrair(caminho, configuracao(modo))
+    for aviso in dados["avisos"]:
+        print("Aviso:", aviso)
+    validar_qualidade(dados["resumo"])
+    docs = fragmentar(dados["markdown"], curso_id, caminho)
+    docs[0].metadata["qualidade"] = json.dumps(dict(
+        dados["resumo"], fragmentos=len(docs), avisos=dados["avisos"],
+        texto_sha256=dados["texto_sha256"], pdf_sha256=dados["sha256"],
+    ), ensure_ascii=False)
+    return docs
 
-    from docling.document_converter import DocumentConverter, PdfFormatOption
-    from docling.datamodel.base_models import InputFormat
-    from docling.datamodel.pipeline_options import PdfPipelineOptions, AcceleratorDevice
+
+def fragmentar(md_content, curso_id, caminho_pdf):
     from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
-
-    cache_dir = Path("cache_ppcs")
-    cache_dir.mkdir(exist_ok=True)
-    chave = hashlib.sha256(Path(caminho_pdf).read_bytes()).hexdigest()
-    chave += "-" + version("docling")
-    cache = cache_dir / (chave + ".md")
-
-    pipeline_options = PdfPipelineOptions()
-    pipeline_options.accelerator_options.device = AcceleratorDevice.CPU
-
-    if cache.exists():
-        md_content = cache.read_text(encoding="utf-8")
-        print("    → Reutilizando conversão já concluída.")
-    else:
-        converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)})
-        result = converter.convert(caminho_pdf)
-        if getattr(result.status, "value", str(result.status)) != "success":
-            raise ValueError(f"Conversão incompleta de {caminho_pdf}; confira as páginas antes de publicar.")
-        md_content = result.document.export_to_markdown()
-        if not md_content.strip():
-            raise ValueError(f"Nenhum texto extraído de {caminho_pdf}.")
-        fd, temporario = tempfile.mkstemp(dir=cache_dir, prefix=".conversao-")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as arquivo:
-                arquivo.write(md_content)
-            os.replace(temporario, cache)
-        finally:
-            if os.path.exists(temporario):
-                os.unlink(temporario)
-        del converter, result
-        gc.collect()
 
     headers_to_split_on = [("#", "Header 1"), ("##", "Header 2"), ("###", "Header 3")]
     md_splitter = MarkdownHeaderTextSplitter(headers_to_split_on=headers_to_split_on)
@@ -96,11 +73,12 @@ def validar_documentos(cursos):
     return len(cursos)
 
 
-def preparar_documentos_curso(curso_id, info):
+def preparar_documentos_curso(curso_id, info, modo="auto"):
     print(f"\n=== Processando curso: {info['nome']} ({curso_id}) ===")
     pasta = info["pasta"]
     modulo = carregar_tabela(pasta)
-    docs = processar_pdf_do_curso(curso_id, pasta, info.get("arquivo_pdf"))
+    args = curso_id, pasta, info.get("arquivo_pdf")
+    docs = processar_pdf_do_curso(*args) if modo == "auto" else processar_pdf_do_curso(*args, modo)
     if modulo is None:
         print("    → Curso sem matriz revisada; consultas pelo texto do PPC.")
         return docs
@@ -114,9 +92,9 @@ def preparar_documentos_curso(curso_id, info):
     return docs + descritivos + tabulares
 
 
-def entradas_revisao(curso_id, info):
+def entradas_revisao(curso_id, info, modo="auto"):
     tabela = Path(info["pasta"]) / "tabela.py"
-    # Mantém o identificador da fase 1 quando os dados já estão no catálogo legado.
+    # Metadados estáveis dos cursos legados permanecem no catálogo de migração.
     legado = LEGADOS.get(curso_id, {})
     extras = {}
     if not legado or any(info.get(k) != legado[k] for k in ("nome", "campus", "versao")):
@@ -127,11 +105,11 @@ def entradas_revisao(curso_id, info):
         "tabela_sha256": hashlib.sha256(tabela.read_bytes()).hexdigest() if tabela.is_file() else None,
         "docling": version("docling"), "modelo": MODELO_EMBEDDINGS,
         "normalizar": True, "chunk_size": TAMANHO_FRAGMENTO, "chunk_overlap": SOBREPOSICAO,
-        "pipeline_versao": 1,
+        "pipeline_versao": 2, "extracao": configuracao(modo),
     }
 
 
-def processar_curso(curso_id):
+def processar_curso(curso_id, modo="auto"):
     """Constrói uma revisão isolada, sem publicar ou consultar o banco global."""
     from indexacao_ppc import construir_revisao
 
@@ -140,8 +118,8 @@ def processar_curso(curso_id):
     info = CURSOS[curso_id]
     return construir_revisao(
         CHROMA_PATH, curso_id,
-        lambda: entradas_revisao(curso_id, info),
-        lambda: preparar_documentos_curso(curso_id, info),
+        lambda: entradas_revisao(curso_id, info, modo),
+        lambda: preparar_documentos_curso(curso_id, info, modo),
     )
 
 
@@ -169,18 +147,63 @@ def processar_e_salvar():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Valida ou indexa os PPCs cadastrados.")
-    parser.add_argument("--validar", action="store_true", help="Confere arquivos e hashes, sem carregar modelos nem alterar o banco.")
+    parser = argparse.ArgumentParser(description="Valida, diagnostica, extrai ou indexa PPCs.")
+    operacao = parser.add_mutually_exclusive_group()
+    operacao.add_argument("--diagnosticar", action="store_true")
+    operacao.add_argument("--extrair", action="store_true")
+    parser.add_argument("--pdf", help="PDF avulso para diagnóstico ou extração.")
+    parser.add_argument("--paginas", help="Intervalo inclusivo, por exemplo 3:5.")
+    parser.add_argument("--ocr", choices=["auto", "sempre", "nunca"])
+    parser.add_argument("--saida", type=Path, help="Grava o relatório JSON em um arquivo novo.")
+    parser.add_argument("--sem-cache", action="store_true", help="Refaz a extração para avaliação.")
+    operacao.add_argument("--validar", action="store_true", help="Confere arquivos e hashes, sem carregar modelos nem alterar o banco.")
     parser.add_argument("--curso", metavar="ID", help="Prepara um índice individual, sem ativá-lo.")
     args = parser.parse_args(argv)
     if args.curso is not None and args.curso not in CURSOS:
         parser.error(f"Curso não cadastrado: {args.curso}")
+    modo = args.ocr or "auto"
+    if args.diagnosticar or args.extrair:
+        if bool(args.curso) == bool(args.pdf):
+            parser.error("Informe --curso ou --pdf.")
+        try:
+            intervalo = None
+            if args.paginas:
+                limites = args.paginas.split(":")
+                if len(limites) > 2:
+                    raise ValueError("Intervalo inválido.")
+                intervalo = int(limites[0]), int(limites[-1])
+            info = CURSOS[args.curso] if args.curso else {"arquivo_pdf": args.pdf}
+            caminho = info.get("arquivo_pdf") or str(Path(info["pasta"]) / "ppc.pdf")
+            if args.diagnosticar:
+                resultado = diagnosticar(caminho, intervalo)
+            else:
+                validar_pdf(args.curso or caminho, info)
+                resultado = extrair(caminho, configuracao(modo), intervalo, reutilizar=not args.sem_cache)
+                md = resultado["markdown"]
+                fragmentos = fragmentar(md, args.curso or "amostra", caminho) if md.strip() else []
+                resultado["resumo"]["fragmentos"] = len(fragmentos)
+            relatorio = json.dumps(resultado, indent=2, ensure_ascii=False)
+            if args.saida:
+                with args.saida.open("x", encoding="utf8") as f:
+                    f.write(relatorio)
+                print(f"Relatório salvo em {args.saida}")
+            else:
+                print(relatorio)
+            if resultado.get("classificacao") == "invalido":
+                parser.error("PDF inválido ou ilegível.")
+            if args.extrair and intervalo is None:
+                validar_qualidade(resultado["resumo"])
+        except (OSError, RuntimeError, ValueError) as erro:
+            parser.error(str(erro))
+        return
+    if args.pdf or args.paginas or args.saida or args.sem_cache or (args.ocr and not args.curso):
+        parser.error("Para indexação com --ocr informe --curso. PDF avulso exige --diagnosticar ou --extrair.")
     if args.validar:
         cursos = CURSOS if args.curso is None else {args.curso: CURSOS[args.curso]}
         print(f"Validação concluída: {validar_documentos(cursos)} PPC(s).")
     elif args.curso is not None:
         try:
-            destino = processar_curso(args.curso)
+            destino = processar_curso(args.curso, modo)
         except (OSError, RuntimeError, ValueError) as erro:
             parser.error(str(erro))
         print(f"Revisão individual disponível em {destino} (sem publicação).")

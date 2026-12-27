@@ -14,7 +14,7 @@ import tempfile
 from banco_utils import MODELO_EMBEDDINGS
 from busca_ppc import preparar_trechos
 from cursos_config import LEGADOS
-from indexacao_ppc import caminho_seguro, hashes_indice, pasta_versoes, validar_curso, validar_registros
+from indexacao_ppc import caminho_seguro, hashes_indice, pasta_versoes, validar_curso, validar_registros, validar_extracao
 from resposta_estruturada import BaseDisciplinas
 
 HEX = re.compile("[0-9a-f]{64}")
@@ -39,11 +39,12 @@ def _ler_revisao(pasta, curso, selo=None):
     digest = hashlib.sha256(bruto).hexdigest()
     dados = json.loads(bruto)
     e = dados["entradas"]
+    validar_extracao(e, dados.get("qualidade"))
     if (selo is not None and digest != selo
             or dados["revisao_id"] != pasta.name
             or hashlib.sha256(json.dumps(e, sort_keys=True).encode()).hexdigest() != pasta.name
             or e["curso"] != curso or e["modelo"] != MODELO_EMBEDDINGS
-            or e["normalizar"] is not True or e["pipeline_versao"] != 1
+            or e["normalizar"] is not True or e["pipeline_versao"] not in (1, 2)
             or not HEX.fullmatch(e["pdf_sha256"])
             or e["tabela_sha256"] is not None and not HEX.fullmatch(e["tabela_sha256"])
             or type(dados["quantidade"]) is not int or dados["quantidade"] < 1
@@ -93,6 +94,8 @@ def _extrair(pasta, curso, selo=None):
                 base._adicionar(meta)
         if not textos or bool(e["tabela_sha256"]) != bool(base.por_curso):
             raise ValueError("PDF ou matriz incompatível com os registros.")
+        if e["pipeline_versao"] == 2 and len(textos) != dados["qualidade"]["fragmentos"]:
+            raise ValueError("Quantidade de fragmentos de PDF inconsistente.")
         validar_registros(colecao, docs, ids)
         vetor = colecao.get(ids=ids[:1], include=["embeddings"])["embeddings"][0]
         if len(vetor) != 1024 or not colecao.query(

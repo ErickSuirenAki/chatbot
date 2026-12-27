@@ -44,7 +44,10 @@ class PublicacoesTest(unittest.TestCase):
 
     @staticmethod
     def converter(curso, pasta, arquivo):
-        return [Document(page_content=(Path(pasta) / "ppc.pdf").read_text(), metadata={"curso": curso})]
+        from extracao_ppc import sha_pdf
+        qualidade = json.dumps(dict(total=1, nativas=1, ocr=0, brancas=0, falhas=0, omitidas=0,
+                                    validos=100, fragmentos=1, pdf_sha256=sha_pdf(Path(pasta) / "ppc.pdf")))
+        return [Document(page_content=(Path(pasta) / "ppc.pdf").read_text(), metadata={"curso": curso, "qualidade": qualidade})]
 
     def criar(self, curso=CURSO, carga=60):
         pasta = self.raiz / curso
@@ -262,3 +265,13 @@ class PublicacoesTest(unittest.TestCase):
                 administrar_ppcs.main(args)
             self.assertTrue(json.loads(saida.getvalue()))
         self.assertEqual(p.catalogo(self.raiz)[CURSO]["revisao"], pasta.name)
+
+    def test_erro_ocr_mantem_publicacao_anterior(self):
+        antiga = self.publicar()
+        antes = self.manifesto.read_bytes()
+        with patch.object(processar_pdf, "processar_pdf_do_curso", side_effect=RuntimeError("Falha de OCR")):
+            with self.assertRaisesRegex(RuntimeError, "Falha de OCR"):
+                self.criar(carga=90)
+        self.assertEqual(antes, self.manifesto.read_bytes())
+        self.assertEqual(p.status(self.raiz, CURSO)["revisao"], antiga.name)
+        self.assertEqual(p.listar(self.raiz, CURSO), [antiga.name])
