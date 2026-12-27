@@ -7,7 +7,7 @@ from time import monotonic
 from pathlib import Path
 
 from cursos_config import CURSOS
-from banco_utils import caminho_banco
+from banco_utils import caminho_banco, carregar_embeddings
 from busca_ppc import buscar_trechos, ler_ppc, preparar_trechos
 from cargas_ppc import responder_carga_curso, responder_perfil_curso
 from historico import (
@@ -41,13 +41,8 @@ def carregar_matriz():
 @st.cache_resource(show_spinner=False)
 def carregar_banco(caminho):
     from langchain_chroma import Chroma
-    from langchain_huggingface import HuggingFaceEmbeddings
 
-    embeddings = HuggingFaceEmbeddings(
-        model_name="BAAI/bge-m3",
-        model_kwargs={"device": "cpu", "local_files_only": True},
-        encode_kwargs={"normalize_embeddings": True},
-    )
+    embeddings = carregar_embeddings(apenas_local=True)
     return Chroma(persist_directory=caminho, embedding_function=embeddings)
 
 

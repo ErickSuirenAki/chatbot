@@ -1,10 +1,28 @@
 """Publicação de índices versionados sem apagar a base ativa."""
+from functools import lru_cache
 from pathlib import Path
 import json
 import os
 import shutil
 import tempfile
 import uuid
+
+
+MODELO_EMBEDDINGS = "BAAI/bge-m3"
+
+
+@lru_cache(maxsize=2)
+def carregar_embeddings(apenas_local=False):
+    """Compartilha o BGE-M3 entre clientes no mesmo processo e modo de execução."""
+    from langchain_huggingface import HuggingFaceEmbeddings
+
+    opcoes = {"device": "cpu"}
+    if apenas_local:
+        opcoes["local_files_only"] = True
+    return HuggingFaceEmbeddings(
+        model_name=MODELO_EMBEDDINGS, model_kwargs=opcoes,
+        encode_kwargs={"normalize_embeddings": True},
+    )
 
 
 def caminho_banco(raiz="./chroma_db"):

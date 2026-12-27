@@ -6,9 +6,11 @@ import argparse
 import gc
 import tempfile
 from importlib.metadata import version
-from banco_utils import publicar_banco
+from banco_utils import publicar_banco, carregar_embeddings, MODELO_EMBEDDINGS
 
-CHROMA_PATH = "./chroma_db"  #um banco só, compartilhado por todos os cursos
+CHROMA_PATH = "./chroma_db"
+TAMANHO_FRAGMENTO = 1000
+SOBREPOSICAO = 100
 
 
 def processar_pdf_do_curso(curso_id: str, pasta: str, arquivo_pdf: str | None = None):
@@ -55,7 +57,7 @@ def processar_pdf_do_curso(curso_id: str, pasta: str, arquivo_pdf: str | None = 
     md_splitter = MarkdownHeaderTextSplitter(headers_to_split_on=headers_to_split_on)
     sections = md_splitter.split_text(md_content)
 
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=100)
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=TAMANHO_FRAGMENTO, chunk_overlap=SOBREPOSICAO)
     docs_pdf = text_splitter.split_documents(sections)
 
     # Adiciona o metadado de curso em cada chunk vindo do PDF
@@ -70,50 +72,81 @@ def processar_pdf_do_curso(curso_id: str, pasta: str, arquivo_pdf: str | None = 
     return docs_pdf
 
 
+def validar_pdf(curso_id, info):
+    caminho = Path(info.get("arquivo_pdf") or Path(info["pasta"]) / "ppc.pdf")
+    if not caminho.is_file():
+        raise ValueError(f"PDF não encontrado para {curso_id}: {caminho}")
+    with caminho.open("rb") as arquivo:
+        if b"%PDF-" not in arquivo.read(1024):
+            raise ValueError(f"O arquivo não parece ser um PDF: {caminho}")
+        arquivo.seek(0)
+        digest = hashlib.sha256()
+        for bloco in iter(lambda: arquivo.read(1024 * 1024), b""):
+            digest.update(bloco)
+        sha = digest.hexdigest()
+    if info.get("pdf_sha256") and info["pdf_sha256"] != sha:
+        raise ValueError(f"O PDF de {curso_id} mudou desde a identificação; revise o cadastro.")
+    return sha
+
+
 def validar_documentos(cursos):
     """Confere todos os arquivos antes de carregar modelos ou iniciar a indexação."""
     for curso_id, info in cursos.items():
-        caminho = Path(info.get("arquivo_pdf") or Path(info["pasta"]) / "ppc.pdf")
-        if not caminho.is_file():
-            raise ValueError(f"PDF não encontrado para {curso_id}: {caminho}")
-        with caminho.open("rb") as arquivo:
-            if b"%PDF-" not in arquivo.read(1024):
-                raise ValueError(f"O arquivo não parece ser um PDF: {caminho}")
-            arquivo.seek(0)
-            digest = hashlib.sha256()
-            for bloco in iter(lambda: arquivo.read(1024 * 1024), b""):
-                digest.update(bloco)
-            sha = digest.hexdigest()
-        if info.get("pdf_sha256") and info["pdf_sha256"] != sha:
-            raise ValueError(f"O PDF de {curso_id} mudou desde a identificação; revise o cadastro.")
+        validar_pdf(curso_id, info)
     return len(cursos)
 
 
-def processar_e_salvar():
-    from langchain_huggingface import HuggingFaceEmbeddings
-    from langchain_chroma import Chroma
+def preparar_documentos_curso(curso_id, info):
+    print(f"\n=== Processando curso: {info['nome']} ({curso_id}) ===")
+    pasta = info["pasta"]
+    modulo = carregar_tabela(pasta)
+    docs = processar_pdf_do_curso(curso_id, pasta, info.get("arquivo_pdf"))
+    if modulo is None:
+        print("    → Curso sem matriz revisada; consultas pelo texto do PPC.")
+        return docs
+
     from tabela_utils import tabelas_para_documents, gerar_docs_descritivos
+
+    args = curso_id, info["nome"], modulo.MATRIZ_CURRICULAR, modulo.ELETIVAS
+    descritivos = gerar_docs_descritivos(*args)
+    tabulares = tabelas_para_documents(*args)
+    print(f"    → {len(descritivos)} textos descritivos e {len(tabulares)} documentos tabulares")
+    return docs + descritivos + tabulares
+
+
+def entradas_revisao(curso_id, info):
+    tabela = Path(info["pasta"]) / "tabela.py"
+    return {
+        "curso": curso_id, "nome": info["nome"],
+        "pdf_sha256": validar_pdf(curso_id, info),
+        "tabela_sha256": hashlib.sha256(tabela.read_bytes()).hexdigest() if tabela.is_file() else None,
+        "docling": version("docling"), "modelo": MODELO_EMBEDDINGS,
+        "normalizar": True, "chunk_size": TAMANHO_FRAGMENTO, "chunk_overlap": SOBREPOSICAO,
+        "pipeline_versao": 1,
+    }
+
+
+def processar_curso(curso_id):
+    """Constrói uma revisão isolada, sem publicar ou consultar o banco global."""
+    from indexacao_ppc import construir_revisao
+
+    if curso_id not in CURSOS:
+        raise ValueError(f"Curso não cadastrado: {curso_id}")
+    info = CURSOS[curso_id]
+    return construir_revisao(
+        CHROMA_PATH, curso_id,
+        lambda: entradas_revisao(curso_id, info),
+        lambda: preparar_documentos_curso(curso_id, info),
+    )
+
+
+def processar_e_salvar():
+    from langchain_chroma import Chroma
 
     validar_documentos(CURSOS)
     todos_os_docs = []
-
-    # Percorre todos os cursos cadastrados em cursos_config.py
-    # Cada curso tem seu próprio tabela.py
     for curso_id, info in CURSOS.items():
-        print(f"\n=== Processando curso: {info['nome']} ({curso_id}) ===")
-
-        pasta = info["pasta"]
-        modulo_tabela = carregar_tabela(pasta)
-        docs_pdf = processar_pdf_do_curso(curso_id, pasta, info.get("arquivo_pdf"))
-        todos_os_docs += docs_pdf
-        if modulo_tabela is None:
-            print("    → Curso sem matriz revisada; consultas pelo texto do PPC.")
-            continue
-
-        docs_descritivos = gerar_docs_descritivos(curso_id, info["nome"], modulo_tabela.MATRIZ_CURRICULAR, modulo_tabela.ELETIVAS)
-        docs_tabulares = tabelas_para_documents(curso_id, info["nome"], modulo_tabela.MATRIZ_CURRICULAR, modulo_tabela.ELETIVAS)
-        print(f"    → {len(docs_descritivos)} textos descritivos e {len(docs_tabulares)} documentos tabulares")
-        todos_os_docs += docs_descritivos + docs_tabulares
+        todos_os_docs.extend(preparar_documentos_curso(curso_id, info))
 
     print(f"\nTotal de fragmentos a indexar (todos os cursos): {len(todos_os_docs)}")
     print("\nCriando banco de vetores único (chroma_db)...")
@@ -121,7 +154,7 @@ def processar_e_salvar():
         raise ValueError("Nenhum documento extraído; a base anterior foi preservada.")
 
     def construir(destino):
-        embeddings = HuggingFaceEmbeddings(model_name="BAAI/bge-m3", model_kwargs={"device": "cpu"}, encode_kwargs={"normalize_embeddings": True})
+        embeddings = carregar_embeddings()
         banco = Chroma.from_documents(todos_os_docs, embeddings, persist_directory=str(destino))
         if len(banco.get(include=[])["ids"]) != len(todos_os_docs):
             raise ValueError("A nova base não contém todos os documentos esperados.")
@@ -130,11 +163,25 @@ def processar_e_salvar():
     print(f"Banco publicado com sucesso em {destino}. A versão anterior foi preservada.")
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Valida ou indexa os PPCs cadastrados.")
     parser.add_argument("--validar", action="store_true", help="Confere arquivos e hashes, sem carregar modelos nem alterar o banco.")
-    args = parser.parse_args()
+    parser.add_argument("--curso", metavar="ID", help="Prepara um índice individual, sem ativá-lo.")
+    args = parser.parse_args(argv)
+    if args.curso is not None and args.curso not in CURSOS:
+        parser.error(f"Curso não cadastrado: {args.curso}")
     if args.validar:
-        print(f"Validação concluída: {validar_documentos(CURSOS)} PPCs cadastrados.")
+        cursos = CURSOS if args.curso is None else {args.curso: CURSOS[args.curso]}
+        print(f"Validação concluída: {validar_documentos(cursos)} PPC(s).")
+    elif args.curso is not None:
+        try:
+            destino = processar_curso(args.curso)
+        except (OSError, RuntimeError, ValueError) as erro:
+            parser.error(str(erro))
+        print(f"Revisão individual disponível em {destino} (sem publicação).")
     else:
         processar_e_salvar()
+
+
+if __name__ == "__main__":
+    main()
