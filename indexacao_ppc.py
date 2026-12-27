@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import tempfile
 
@@ -16,7 +17,7 @@ def bloquear_curso(pasta):
     # O arquivo permanece no disco. O SO libera a trava ao fechar o descritor.
     import fcntl
 
-    with (pasta / ".indexacao.lock").open("a") as arquivo:
+    with caminho_seguro(pasta, ".indexacao.lock").open("a") as arquivo:
         try:
             fcntl.flock(arquivo, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as erro:
@@ -89,6 +90,8 @@ def hashes_indice(pasta):
     """Confere uma revisão selada sem abrir o Chroma para escrita."""
     hashes = {}
     for arquivo in sorted(pasta.rglob("*")):
+        if arquivo.is_symlink() or not (arquivo.is_dir() or arquivo.is_file()):
+            raise ValueError("Arquivo inválido na revisão.")
         if arquivo.is_file() and arquivo != pasta / "revisao.json":
             with arquivo.open("rb") as f:
                 hashes[str(arquivo.relative_to(pasta))] = hashlib.file_digest(f, "sha256").hexdigest()
@@ -97,18 +100,37 @@ def hashes_indice(pasta):
     return hashes
 
 
-def construir_revisao(raiz, curso_id, ler_entradas, preparar):
-    if not curso_id or curso_id in (".", "..") or Path(curso_id).name != curso_id:
+def caminho_seguro(raiz, *partes):
+    caminho = Path(raiz)
+    for parte in partes:
+        if not isinstance(parte, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", parte) or parte in (".", ".."):
+            raise ValueError("Caminho inválido.")
+        caminho /= parte
+        if caminho.is_symlink():
+            raise ValueError("Links simbólicos não permitidos.")
+    return caminho
+
+
+def validar_curso(curso_id):
+    if not isinstance(curso_id, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}", curso_id):
         raise ValueError("Identificador de curso inválido.")
-    curso = Path(raiz) / "cursos" / curso_id
-    versoes = curso / "versoes"
+
+
+def pasta_versoes(raiz, curso_id):
+    validar_curso(curso_id)
+    return caminho_seguro(raiz, "cursos", curso_id, "versoes")
+
+
+def construir_revisao(raiz, curso_id, ler_entradas, preparar):
+    versoes = pasta_versoes(raiz, curso_id)
+    curso = versoes.parent
     versoes.mkdir(parents=True, exist_ok=True)
     with bloquear_curso(curso):
         entradas = ler_entradas()
         revisao = hashlib.sha256(json.dumps(entradas, sort_keys=True).encode()).hexdigest()
-        destino = versoes / revisao
+        destino = caminho_seguro(versoes, revisao)
         if destino.exists():
-            dados = json.loads((destino / "revisao.json").read_text(encoding="utf-8"))
+            dados = json.loads(caminho_seguro(destino, "revisao.json").read_text(encoding="utf-8"))
             if (dados.get("entradas") != entradas or dados.get("revisao_id") != revisao
                     or not dados.get("quantidade") or dados.get("arquivos") != hashes_indice(destino)):
                 raise ValueError("Revisão existente inconsistente. Nenhum arquivo foi substituído.")

@@ -178,7 +178,7 @@ Use apenas PDFs pesquisáveis em `cursos/`. Documentos digitalizados aguardando 
 2. Colocar o PDF do PPC dentro, nomeado `ppc.pdf`.
 3. Opcionalmente, criar `cursos/<id_do_curso>/tabela.py` com `MATRIZ_CURRICULAR` e `ELETIVAS` revisadas, para respostas estruturadas.
 4. Criar `curso.json` com nome, campus e versão na pasta do curso (veja a seção de inclusão de cursos de todos os campi).
-5. Rodar `python processar_pdf.py` novamente para reindexar tudo.
+5. Indexar e publicar o curso conforme a seção de publicação individual.
 
 Nenhum outro arquivo precisa ser alterado.
 
@@ -258,7 +258,7 @@ Para adicionar um curso pesquisável, crie uma pasta em `cursos/` com `ppc.pdf` 
 }
 ```
 
-O cadastro é descoberto automaticamente e o seletor permite filtrar por campus. `tabela.py` é opcional para consulta ao texto do PDF; respostas estruturadas sobre disciplinas e pré-requisitos exigem uma matriz revisada.
+O indexador descobre o cadastro automaticamente. O seletor passa a exibir o novo curso após a publicação individual. `tabela.py` é opcional para consulta ao texto do PDF; respostas estruturadas sobre disciplinas e pré-requisitos exigem uma matriz revisada.
 
 Confira os arquivos sem carregar modelos:
 
@@ -266,6 +266,48 @@ Confira os arquivos sem carregar modelos:
 python processar_pdf.py --validar
 ```
 
-Para indexar os cursos de `cursos/`, execute `python processar_pdf.py`. Os documentos de `pendencia/` ficam fora desse processamento. O banco atual só é substituído depois de concluir e validar a nova base. A organização das pastas, sozinha, não atualiza o banco.
+Para reconstruir apenas o banco global legado com os cursos de `cursos/`, execute `python processar_pdf.py`. Os documentos de `pendencia/` ficam fora desse processamento. O banco atual só é substituído depois de concluir e validar a nova base. A organização das pastas, sozinha, não atualiza o banco.
 
 As conversões concluídas ficam em `cache_ppcs/` e são reaproveitadas. Esse cache não é uma pasta de entrada de PDFs.
+
+### Publicação individual
+
+Execute na raiz do projeto, com o mesmo volume de dados e usuário do Streamlit.
+Use uma pasta distinta para cada PPC que deva continuar disponível em paralelo.
+Substitua os identificadores de revisão pelos hashes completos retornados pela listagem.
+
+```bash
+curso=ciencia_computacao
+python processar_pdf.py --curso "$curso"
+python administrar_ppcs.py listar --curso "$curso"
+python administrar_ppcs.py status --curso "$curso"
+python administrar_ppcs.py publicar --curso "$curso" --revisao REVISAO_ID
+python administrar_ppcs.py historico --curso "$curso"
+```
+
+A primeira linha de processamento pode ser omitida se a revisão já existir.
+A publicação valida os arquivos, os fragmentos e os vetores em uma cópia temporária.
+O Streamlit lê a mudança na interação seguinte. O texto e as fichas de disciplinas
+vêm dos registros da revisão. Editar o material de origem exige outra indexação
+e publicação para alterar as respostas. Mantenha apenas código confiável em
+`tabela.py`, executado pelo indexador e pela leitura de matrizes legadas.
+
+Para restaurar uma revisão já publicada, consulte o histórico e use seu identificador.
+Para ocultar o curso, use a desativação. As operações abaixo são independentes.
+
+```bash
+python administrar_ppcs.py reverter --curso "$curso" --revisao REVISAO_ANTERIOR
+python administrar_ppcs.py desativar --curso "$curso"
+```
+
+Uma nova publicação reativa o curso. A desativação também pode ocultar um
+curso legado sem publicação anterior. Para reativá-lo é preciso publicar uma
+revisão individual. As revisões permanecem em `chroma_db/cursos/<id>/versoes/`.
+Preserve `chroma_db/publicacoes.json` junto com elas nos backups. Ele contém o
+histórico e as desativações. Sua ausência seleciona o catálogo inicial de
+`cursos_legados.json`, que identifica os 62 cursos da migração.
+
+Use armazenamento local com suporte a `flock` e substituição atômica.
+Reserve espaço temporário para uma cópia do índice por consulta semântica
+simultânea. A CLI aceita `--raiz CAMINHO` antes do comando para operar em
+um volume de testes.

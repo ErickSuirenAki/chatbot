@@ -5,9 +5,12 @@ A matriz tabela.py é opcional: sem ela, as consultas usam o texto do PPC.
 Use uma pasta distinta para cada campus e versão da matriz.
 """
 
-import importlib
+import runpy
+from types import SimpleNamespace
 import json
 from pathlib import Path
+
+LEGADOS = json.loads(Path(__file__).with_name("cursos_legados.json").read_text(encoding="utf8"))
 
 CURSOS_EXISTENTES = {
     "ciencia_computacao": {
@@ -29,7 +32,8 @@ def carregar_tabela(pasta):
     """Ausência de tabela é válida; erros em uma tabela existente não são ocultados."""
     if not (Path(pasta) / "tabela.py").is_file():
         return None
-    return importlib.import_module(str(pasta).replace("/", ".") + ".tabela")
+    # Matrizes locais confiáveis. Evita usar uma importação anterior após edição.
+    return SimpleNamespace(**runpy.run_path(str(Path(pasta) / "tabela.py")))
 
 
 def carregar_cursos(raiz="cursos", existentes=None):
@@ -62,4 +66,8 @@ def carregar_cursos(raiz="cursos", existentes=None):
     return cursos
 
 
-CURSOS = carregar_cursos()
+# A interface não precisa percorrer cadastros em preparação ao importar este módulo.
+def __getattr__(nome):
+    if nome == "CURSOS":
+        return carregar_cursos()
+    raise AttributeError(nome)

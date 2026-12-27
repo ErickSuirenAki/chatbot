@@ -6,7 +6,8 @@ import os
 from time import monotonic
 from pathlib import Path
 
-from cursos_config import CURSOS
+from collections import Counter
+from publicacoes_ppc import LEGADOS, catalogo, fontes, buscar_individual
 from banco_utils import caminho_banco, carregar_embeddings
 from busca_ppc import buscar_trechos, ler_ppc, preparar_trechos
 from cargas_ppc import responder_carga_curso, responder_perfil_curso
@@ -33,12 +34,12 @@ CHROMA_PATH = "./chroma_db"
 logger = logging.getLogger(__name__)
 
 
-@st.cache_resource(show_spinner=False)
-def carregar_matriz():
-    return BaseDisciplinas.dos_cursos(CURSOS)
+@st.cache_resource(max_entries=12, show_spinner=False)
+def carregar_matriz(curso, pasta):
+    return BaseDisciplinas.dos_cursos({curso: {"pasta": pasta}})
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(max_entries=2, show_spinner=False)
 def carregar_banco(caminho):
     from langchain_chroma import Chroma
 
@@ -53,6 +54,9 @@ def carregar_indice_textual(pdf, revisao):
 
 def recuperar_contexto(pergunta, curso_id):
     info = CURSOS[curso_id]
+    if "revisao" in info:
+        return (buscar_trechos(pergunta, indice_publicado, limite=3),
+                buscar_individual(CHROMA_PATH, curso_id, info, pergunta))
     pdf = Path(info.get("arquivo_pdf") or Path(info["pasta"]) / "ppc.pdf")
     try:
         indice = carregar_indice_textual(str(pdf), pdf.stat().st_mtime_ns)
@@ -75,23 +79,46 @@ def recuperar_contexto(pergunta, curso_id):
     return textuais, semanticos
 
 
-base = carregar_matriz()
+try:
+    CURSOS = catalogo(CHROMA_PATH)
+except Exception:
+    logger.exception("Falha no catálogo de publicações")
+    st.error("Catálogo de cursos indisponível.")
+    st.stop()
+if not CURSOS:
+    st.info("Nenhum curso disponível.")
+    st.stop()
 
 
 # ─────────────────────────────────────────────────────────────────
 # Seletor de curso
 # ─────────────────────────────────────────────────────────────────
 campi = sorted({info.get("campus", "Campus não informado") for info in CURSOS.values()})
+if st.session_state.get("campus", "Todos os campi") not in ["Todos os campi", *campi]:
+    st.session_state.pop("campus", None)
 campus_selecionado = st.sidebar.selectbox(":material/location_on: Campus", ["Todos os campi", *campi], key="campus")
 cursos_visiveis = {
     curso_id: info for curso_id, info in CURSOS.items()
     if campus_selecionado == "Todos os campi" or info.get("campus") == campus_selecionado
 }
-nomes_cursos = {info["nome"]: curso_id for curso_id, info in cursos_visiveis.items()}
+contagem = Counter(info["nome"] for info in cursos_visiveis.values())
+nomes_cursos = {
+    (info["nome"] if contagem[info["nome"]] == 1 else f"{info['nome']} [{curso}]"): curso
+    for curso, info in cursos_visiveis.items()
+}
+anterior = st.session_state.get("curso_atual")
+if st.session_state.get("curso") not in nomes_cursos:
+    st.session_state.curso = next((n for n, c in nomes_cursos.items() if c == anterior), next(iter(nomes_cursos)))
 nome_selecionado = st.sidebar.selectbox(":material/menu_book: Curso", list(nomes_cursos.keys()), key="curso")
 curso_atual = nomes_cursos[nome_selecionado]
 
-if st.session_state.get("curso_atual") != curso_atual:
+info_atual = CURSOS[curso_atual]
+publicado = "revisao" in info_atual
+conferido = not publicado or info_atual["pdf_sha256"] == LEGADOS.get(curso_atual, {}).get("pdf_conferido")
+if anterior and anterior not in CURSOS:
+    st.warning("O curso anteriormente selecionado foi desativado. Confira a seleção atual.")
+
+if anterior != curso_atual:
     st.session_state.curso_atual = curso_atual
     st.session_state.pop("conversa_ativa_id", None)  # troca de curso = troca de espaço de conversas
 
@@ -149,7 +176,8 @@ st.sidebar.caption("Histórico privado desta sessão. Exporte antes de fechar a 
 # ─────────────────────────────────────────────────────────────────
 def get_memoria(limit=6):
     anteriores = mensagens[:-1] if mensagens and mensagens[-1]["role"] == "user" else mensagens
-    return anteriores[-limit:]
+    inicio = conversa_atual.get("inicio_revisao", 0)
+    return anteriores[inicio:][-limit:]
 
 
 def gerar_stream(prompt):
@@ -259,7 +287,11 @@ for msg in mensagens:
         else:
             st.markdown(msg["content"])
 
-if prompt := st.chat_input(f"Pergunte sobre o PPC de {nome_selecionado}..."):
+if prompt := st.chat_input(f"Pergunte sobre o PPC de {nome_selecionado}...", key="pergunta"):
+    if anterior and anterior not in CURSOS:
+        st.stop()
+    if conversa_atual.get("revisao") != info_atual.get("revisao"):
+        conversa_atual.update(revisao=info_atual.get("revisao"), inicio_revisao=len(mensagens))
     definir_titulo_automatico(conversa_atual, prompt)
 
     mensagens.append({"role": "user", "content": prompt})
@@ -268,20 +300,30 @@ if prompt := st.chat_input(f"Pergunte sobre o PPC de {nome_selecionado}..."):
         st.markdown(prompt)
 
     with st.chat_message("assistant", avatar=":material/school:"):
-        # Consulta primeiro a matriz curricular cadastrada.
-        pergunta_consulta, esclarecimento = resolver_continuacao(prompt, get_memoria(), base, curso_atual)
-        resposta_direta = (
-            esclarecimento
-            or responder_carga_curso(pergunta_consulta, curso_atual)
-            or responder_perfil_curso(pergunta_consulta, curso_atual)
-            or responder_estruturado(pergunta_consulta, base, curso_atual)
-        )
-
-        if resposta_direta is not None:
-            st.markdown(resposta_direta)
-            resposta = {"role": "assistant", "content": resposta_direta}
+        try:
+            if publicado:
+                base, indice_publicado = fontes(CHROMA_PATH, curso_atual, info_atual)
+            else:
+                base = carregar_matriz(curso_atual, info_atual["pasta"])
+        except Exception:
+            logger.exception("Fontes indisponíveis para %s", curso_atual)
+            resposta = {"role": "assistant", "content": "O PPC selecionado está indisponível."}
+            st.error(resposta["content"])
         else:
-            resposta = responder_com_ppc(pergunta_consulta, curso_atual, nome_selecionado)
+            # Consulta primeiro a matriz curricular cadastrada.
+            pergunta_consulta, esclarecimento = resolver_continuacao(prompt, get_memoria(), base, curso_atual)
+            resposta_direta = (
+                esclarecimento
+                or (conferido and responder_carga_curso(pergunta_consulta, curso_atual))
+                or (conferido and responder_perfil_curso(pergunta_consulta, curso_atual))
+                or responder_estruturado(pergunta_consulta, base, curso_atual)
+            )
+
+            if resposta_direta is not None:
+                st.markdown(resposta_direta)
+                resposta = {"role": "assistant", "content": resposta_direta}
+            else:
+                resposta = responder_com_ppc(pergunta_consulta, curso_atual, nome_selecionado)
 
     mensagens.append(resposta)
 

@@ -1,5 +1,5 @@
 import os
-from cursos_config import CURSOS, carregar_tabela
+from cursos_config import CURSOS, LEGADOS, carregar_tabela
 from pathlib import Path
 import hashlib
 import argparse
@@ -116,8 +116,13 @@ def preparar_documentos_curso(curso_id, info):
 
 def entradas_revisao(curso_id, info):
     tabela = Path(info["pasta"]) / "tabela.py"
+    # Mantém o identificador da fase 1 quando os dados já estão no catálogo legado.
+    legado = LEGADOS.get(curso_id, {})
+    extras = {}
+    if not legado or any(info.get(k) != legado[k] for k in ("nome", "campus", "versao")):
+        extras = {"campus": info.get("campus"), "versao": info.get("versao")}
     return {
-        "curso": curso_id, "nome": info["nome"],
+        **extras, "curso": curso_id, "nome": info["nome"],
         "pdf_sha256": validar_pdf(curso_id, info),
         "tabela_sha256": hashlib.sha256(tabela.read_bytes()).hexdigest() if tabela.is_file() else None,
         "docling": version("docling"), "modelo": MODELO_EMBEDDINGS,

@@ -1,0 +1,439 @@
+{
+  "ciencia_computacao": {
+    "nome": "Ciência da Computação — Bacharelado — Porto Velho — PPC 2014",
+    "campus": "Porto Velho",
+    "versao": "PPC 2014",
+    "pasta": "cursos/ciencia_computacao",
+    "pdf_conferido": "43519d2b04e81bd343c3c416659345df94de8b639e59f65ea3188e843c3b75ee"
+  },
+  "pedagogia": {
+    "nome": "Pedagogia — Licenciatura — Ji-Paraná — PPC 2018",
+    "campus": "Ji-Paraná",
+    "versao": "PPC 2018",
+    "pasta": "cursos/pedagogia",
+    "pdf_conferido": "b9547a8faf7b06592123d44ea08fcf7a32986570b0cec357ef835d7df9a9da71"
+  },
+  "administracao_bacharelado_porto_velho_ppc_2024_arquivo_revisado_em_2025": {
+    "nome": "Administração — Bacharelado — Porto Velho — PPC 2024 — arquivo nomeado 2025",
+    "campus": "Porto Velho",
+    "versao": "PPC 2024 — arquivo nomeado 2025",
+    "pasta": "cursos/administracao_bacharelado_porto_velho_ppc_2024_arquivo_revisado_em_2025",
+    "arquivo_pdf": "cursos/administracao_bacharelado_porto_velho_ppc_2024_arquivo_revisado_em_2025/ppc.pdf"
+  },
+  "agronomia_bacharelado_rolim_de_moura_ppc_2019_ajustes_e_resolucao_471_2022": {
+    "nome": "Agronomia — Bacharelado — Rolim de Moura — PPC 2019 — ajustes e Resolução 471/2022",
+    "campus": "Rolim de Moura",
+    "versao": "PPC 2019 — ajustes e Resolução 471/2022",
+    "pasta": "cursos/agronomia_bacharelado_rolim_de_moura_ppc_2019_ajustes_e_resolucao_471_2022",
+    "arquivo_pdf": "cursos/agronomia_bacharelado_rolim_de_moura_ppc_2019_ajustes_e_resolucao_471_2022/ppc.pdf"
+  },
+  "aquicultura_tecnologo_presidente_medici_resolucao_806_2025": {
+    "nome": "Aquicultura — Tecnólogo — Presidente Médici — Resolução 806/2025",
+    "campus": "Presidente Médici",
+    "versao": "Resolução 806/2025",
+    "pasta": "cursos/aquicultura_tecnologo_presidente_medici_resolucao_806_2025",
+    "arquivo_pdf": "cursos/aquicultura_tecnologo_presidente_medici_resolucao_806_2025/ppc.pdf"
+  },
+  "arqueologia_bacharelado_porto_velho_ppc_2014": {
+    "nome": "Arqueologia — Bacharelado — Porto Velho — PPC 2014",
+    "campus": "Porto Velho",
+    "versao": "PPC 2014",
+    "pasta": "cursos/arqueologia_bacharelado_porto_velho_ppc_2014",
+    "arquivo_pdf": "cursos/arqueologia_bacharelado_porto_velho_ppc_2014/ppc.pdf"
+  },
+  "artes_visuais_licenciatura_porto_velho_ppc_2018": {
+    "nome": "Artes Visuais — Licenciatura — Porto Velho — PPC 2018",
+    "campus": "Porto Velho",
+    "versao": "PPC 2018",
+    "pasta": "cursos/artes_visuais_licenciatura_porto_velho_ppc_2018",
+    "arquivo_pdf": "cursos/artes_visuais_licenciatura_porto_velho_ppc_2018/ppc.pdf"
+  },
+  "biblioteconomia_bacharelado_porto_velho_ppc_2018": {
+    "nome": "Biblioteconomia — Bacharelado — Porto Velho — PPC 2018",
+    "campus": "Porto Velho",
+    "versao": "PPC 2018",
+    "pasta": "cursos/biblioteconomia_bacharelado_porto_velho_ppc_2018",
+    "arquivo_pdf": "cursos/biblioteconomia_bacharelado_porto_velho_ppc_2018/ppc.pdf"
+  },
+  "ciencias_biologicas_bacharelado_porto_velho_ppc_2013": {
+    "nome": "Ciências Biológicas — Bacharelado — Porto Velho — PPC 2013",
+    "campus": "Porto Velho",
+    "versao": "PPC 2013",
+    "pasta": "cursos/ciencias_biologicas_bacharelado_porto_velho_ppc_2013",
+    "arquivo_pdf": "cursos/ciencias_biologicas_bacharelado_porto_velho_ppc_2013/ppc.pdf"
+  },
+  "ciencias_biologicas_licenciatura_porto_velho_ppc_2013": {
+    "nome": "Ciências Biológicas — Licenciatura — Porto Velho — PPC 2013",
+    "campus": "Porto Velho",
+    "versao": "PPC 2013",
+    "pasta": "cursos/ciencias_biologicas_licenciatura_porto_velho_ppc_2013",
+    "arquivo_pdf": "cursos/ciencias_biologicas_licenciatura_porto_velho_ppc_2013/ppc.pdf"
+  },
+  "ciencias_contabeis_bacharelado_cacoal_ppc_2023": {
+    "nome": "Ciências Contábeis — Bacharelado — Cacoal — PPC 2023",
+    "campus": "Cacoal",
+    "versao": "PPC 2023",
+    "pasta": "cursos/ciencias_contabeis_bacharelado_cacoal_ppc_2023",
+    "arquivo_pdf": "cursos/ciencias_contabeis_bacharelado_cacoal_ppc_2023/ppc.pdf"
+  },
+  "ciencias_contabeis_bacharelado_porto_velho_ppc_2007_processo_reconstituido_em_2018": {
+    "nome": "Ciências Contábeis — Bacharelado — Porto Velho — PPC 2007 — processo reconstituído em 2018",
+    "campus": "Porto Velho",
+    "versao": "PPC 2007 — processo reconstituído em 2018",
+    "pasta": "cursos/ciencias_contabeis_bacharelado_porto_velho_ppc_2007_processo_reconstituido_em_2018",
+    "arquivo_pdf": "cursos/ciencias_contabeis_bacharelado_porto_velho_ppc_2007_processo_reconstituido_em_2018/ppc.pdf"
+  },
+  "ciencias_contabeis_bacharelado_vilhena_ppc_2015": {
+    "nome": "Ciências Contábeis — Bacharelado — Vilhena — PPC 2015",
+    "campus": "Vilhena",
+    "versao": "PPC 2015",
+    "pasta": "cursos/ciencias_contabeis_bacharelado_vilhena_ppc_2015",
+    "arquivo_pdf": "cursos/ciencias_contabeis_bacharelado_vilhena_ppc_2015/ppc.pdf"
+  },
+  "ciencias_economicas_bacharelado_porto_velho_resolucao_701_2024": {
+    "nome": "Ciências Econômicas — Bacharelado — Porto Velho — Resolução 701/2024",
+    "campus": "Porto Velho",
+    "versao": "Resolução 701/2024",
+    "pasta": "cursos/ciencias_economicas_bacharelado_porto_velho_resolucao_701_2024",
+    "arquivo_pdf": "cursos/ciencias_economicas_bacharelado_porto_velho_resolucao_701_2024/ppc.pdf"
+  },
+  "ciencias_sociais_bacharelado_porto_velho_ppc_2018_resolucao_504_2023": {
+    "nome": "Ciências Sociais — Bacharelado — Porto Velho — PPC 2018 — Resolução 504/2023",
+    "campus": "Porto Velho",
+    "versao": "PPC 2018 — Resolução 504/2023",
+    "pasta": "cursos/ciencias_sociais_bacharelado_porto_velho_ppc_2018_resolucao_504_2023",
+    "arquivo_pdf": "cursos/ciencias_sociais_bacharelado_porto_velho_ppc_2018_resolucao_504_2023/ppc.pdf"
+  },
+  "computacao_licenciatura_porto_velho_ppc_2014": {
+    "nome": "Computação — Licenciatura — Porto Velho — PPC 2014",
+    "campus": "Porto Velho",
+    "versao": "PPC 2014",
+    "pasta": "cursos/computacao_licenciatura_porto_velho_ppc_2014",
+    "arquivo_pdf": "cursos/computacao_licenciatura_porto_velho_ppc_2014/ppc.pdf"
+  },
+  "direito_bacharelado_ariquemes_ppc_2024": {
+    "nome": "Direito — Bacharelado — Ariquemes — PPC 2024",
+    "campus": "Ariquemes",
+    "versao": "PPC 2024",
+    "pasta": "cursos/direito_bacharelado_ariquemes_ppc_2024",
+    "arquivo_pdf": "cursos/direito_bacharelado_ariquemes_ppc_2024/ppc.pdf"
+  },
+  "direito_bacharelado_porto_velho_ppc_2011_ajustes_2012": {
+    "nome": "Direito — Bacharelado — Porto Velho — PPC 2011 — ajustes 2012",
+    "campus": "Porto Velho",
+    "versao": "PPC 2011 — ajustes 2012",
+    "pasta": "cursos/direito_bacharelado_porto_velho_ppc_2011_ajustes_2012",
+    "arquivo_pdf": "cursos/direito_bacharelado_porto_velho_ppc_2011_ajustes_2012/ppc.pdf"
+  },
+  "direito_bacharelado_vilhena_resolucao_371_2021": {
+    "nome": "Direito — Bacharelado — Vilhena — Resolução 371/2021",
+    "campus": "Vilhena",
+    "versao": "Resolução 371/2021",
+    "pasta": "cursos/direito_bacharelado_vilhena_resolucao_371_2021",
+    "arquivo_pdf": "cursos/direito_bacharelado_vilhena_resolucao_371_2021/ppc.pdf"
+  },
+  "educacao_do_campo_licenciatura_rolim_de_moura_ppc_2014": {
+    "nome": "Educação do Campo — Licenciatura — Rolim de Moura — PPC 2014",
+    "campus": "Rolim de Moura",
+    "versao": "PPC 2014",
+    "pasta": "cursos/educacao_do_campo_licenciatura_rolim_de_moura_ppc_2014",
+    "arquivo_pdf": "cursos/educacao_do_campo_licenciatura_rolim_de_moura_ppc_2014/ppc.pdf"
+  },
+  "educacao_fisica_licenciatura_porto_velho_ppc_2015": {
+    "nome": "Educação Física — Licenciatura — Porto Velho — PPC 2015",
+    "campus": "Porto Velho",
+    "versao": "PPC 2015",
+    "pasta": "cursos/educacao_fisica_licenciatura_porto_velho_ppc_2015",
+    "arquivo_pdf": "cursos/educacao_fisica_licenciatura_porto_velho_ppc_2015/ppc.pdf"
+  },
+  "enfermagem_bacharelado_porto_velho_ppc_2014": {
+    "nome": "Enfermagem — Bacharelado — Porto Velho — PPC 2014",
+    "campus": "Porto Velho",
+    "versao": "PPC 2014",
+    "pasta": "cursos/enfermagem_bacharelado_porto_velho_ppc_2014",
+    "arquivo_pdf": "cursos/enfermagem_bacharelado_porto_velho_ppc_2014/ppc.pdf"
+  },
+  "engenharia_ambiental_e_sanitaria_bacharelado_ji_parana_ppc_2022": {
+    "nome": "Engenharia Ambiental e Sanitária — Bacharelado — Ji-Paraná — PPC 2022",
+    "campus": "Ji-Paraná",
+    "versao": "PPC 2022",
+    "pasta": "cursos/engenharia_ambiental_e_sanitaria_bacharelado_ji_parana_ppc_2022",
+    "arquivo_pdf": "cursos/engenharia_ambiental_e_sanitaria_bacharelado_ji_parana_ppc_2022/ppc.pdf"
+  },
+  "engenharia_civil_bacharelado_ji_parana_ppc_2023": {
+    "nome": "Engenharia Civil — Bacharelado — Ji-Paraná — PPC 2023",
+    "campus": "Ji-Paraná",
+    "versao": "PPC 2023",
+    "pasta": "cursos/engenharia_civil_bacharelado_ji_parana_ppc_2023",
+    "arquivo_pdf": "cursos/engenharia_civil_bacharelado_ji_parana_ppc_2023/ppc.pdf"
+  },
+  "engenharia_civil_bacharelado_porto_velho_ppc_2022": {
+    "nome": "Engenharia Civil — Bacharelado — Porto Velho — PPC 2022",
+    "campus": "Porto Velho",
+    "versao": "PPC 2022",
+    "pasta": "cursos/engenharia_civil_bacharelado_porto_velho_ppc_2022",
+    "arquivo_pdf": "cursos/engenharia_civil_bacharelado_porto_velho_ppc_2022/ppc.pdf"
+  },
+  "engenharia_de_alimentos_bacharelado_ariquemes_ppc_2018_resolucao_566_2018": {
+    "nome": "Engenharia de Alimentos — Bacharelado — Ariquemes — PPC 2018 — Resolução 566/2018",
+    "campus": "Ariquemes",
+    "versao": "PPC 2018 — Resolução 566/2018",
+    "pasta": "cursos/engenharia_de_alimentos_bacharelado_ariquemes_ppc_2018_resolucao_566_2018",
+    "arquivo_pdf": "cursos/engenharia_de_alimentos_bacharelado_ariquemes_ppc_2018_resolucao_566_2018/ppc.pdf"
+  },
+  "engenharia_de_pesca_bacharelado_presidente_medici_ppc_2014": {
+    "nome": "Engenharia de Pesca — Bacharelado — Presidente Médici — PPC 2014",
+    "campus": "Presidente Médici",
+    "versao": "PPC 2014",
+    "pasta": "cursos/engenharia_de_pesca_bacharelado_presidente_medici_ppc_2014",
+    "arquivo_pdf": "cursos/engenharia_de_pesca_bacharelado_presidente_medici_ppc_2014/ppc.pdf"
+  },
+  "engenharia_de_producao_bacharelado_cacoal_resolucao_655_2024": {
+    "nome": "Engenharia de Produção — Bacharelado — Cacoal — Resolução 655/2024",
+    "campus": "Cacoal",
+    "versao": "Resolução 655/2024",
+    "pasta": "cursos/engenharia_de_producao_bacharelado_cacoal_resolucao_655_2024",
+    "arquivo_pdf": "cursos/engenharia_de_producao_bacharelado_cacoal_resolucao_655_2024/ppc.pdf"
+  },
+  "engenharia_eletrica_bacharelado_porto_velho_proposta_2004_processo_2005": {
+    "nome": "Engenharia Elétrica — Bacharelado — Porto Velho — Proposta 2004 — processo 2005",
+    "campus": "Porto Velho",
+    "versao": "Proposta 2004 — processo 2005",
+    "pasta": "cursos/engenharia_eletrica_bacharelado_porto_velho_proposta_2004_processo_2005",
+    "arquivo_pdf": "cursos/engenharia_eletrica_bacharelado_porto_velho_proposta_2004_processo_2005/ppc.pdf",
+    "pdf_conferido": "333ac5d865bcfadb889a487c4ccb07c7305db5fc9462fc1612d61b7d715025e6"
+  },
+  "engenharia_florestal_bacharelado_rolim_de_moura_proposta_de_reformulacao_2019": {
+    "nome": "Engenharia Florestal — Bacharelado — Rolim de Moura — Proposta de reformulação 2019",
+    "campus": "Rolim de Moura",
+    "versao": "Proposta de reformulação 2019",
+    "pasta": "cursos/engenharia_florestal_bacharelado_rolim_de_moura_proposta_de_reformulacao_2019",
+    "arquivo_pdf": "cursos/engenharia_florestal_bacharelado_rolim_de_moura_proposta_de_reformulacao_2019/ppc.pdf"
+  },
+  "estatistica_bacharelado_ji_parana_resolucao_726_2024": {
+    "nome": "Estatística — Bacharelado — Ji-Paraná — Resolução 726/2024",
+    "campus": "Ji-Paraná",
+    "versao": "Resolução 726/2024",
+    "pasta": "cursos/estatistica_bacharelado_ji_parana_resolucao_726_2024",
+    "arquivo_pdf": "cursos/estatistica_bacharelado_ji_parana_resolucao_726_2024/ppc.pdf",
+    "pdf_conferido": "bce33249a70170afd89943e5c7f6b1ea66750b45e52e0153dfc85cd20bd37f7f"
+  },
+  "filosofia_licenciatura_e_bacharelado_porto_velho_ppc_2009": {
+    "nome": "Filosofia — Licenciatura e Bacharelado — Porto Velho — PPC 2009",
+    "campus": "Porto Velho",
+    "versao": "PPC 2009",
+    "pasta": "cursos/filosofia_licenciatura_e_bacharelado_porto_velho_ppc_2009",
+    "arquivo_pdf": "cursos/filosofia_licenciatura_e_bacharelado_porto_velho_ppc_2009/ppc.pdf"
+  },
+  "fisica_licenciatura_ji_parana_ppc_2017": {
+    "nome": "Física — Licenciatura — Ji-Paraná — PPC 2017",
+    "campus": "Ji-Paraná",
+    "versao": "PPC 2017",
+    "pasta": "cursos/fisica_licenciatura_ji_parana_ppc_2017",
+    "arquivo_pdf": "cursos/fisica_licenciatura_ji_parana_ppc_2017/ppc.pdf"
+  },
+  "fisica_licenciatura_porto_velho_ppc_2017": {
+    "nome": "Física — Licenciatura — Porto Velho — PPC 2017",
+    "campus": "Porto Velho",
+    "versao": "PPC 2017",
+    "pasta": "cursos/fisica_licenciatura_porto_velho_ppc_2017",
+    "arquivo_pdf": "cursos/fisica_licenciatura_porto_velho_ppc_2017/ppc.pdf"
+  },
+  "geografia_licenciatura_porto_velho_ppc_2013": {
+    "nome": "Geografia — Licenciatura — Porto Velho — PPC 2013",
+    "campus": "Porto Velho",
+    "versao": "PPC 2013",
+    "pasta": "cursos/geografia_licenciatura_porto_velho_ppc_2013",
+    "arquivo_pdf": "cursos/geografia_licenciatura_porto_velho_ppc_2013/ppc.pdf"
+  },
+  "gestao_ambiental_bacharelado_guajara_mirim_ppc_2024": {
+    "nome": "Gestão Ambiental — Bacharelado — Guajará-Mirim — PPC 2024",
+    "campus": "Guajará-Mirim",
+    "versao": "PPC 2024",
+    "pasta": "cursos/gestao_ambiental_bacharelado_guajara_mirim_ppc_2024",
+    "arquivo_pdf": "cursos/gestao_ambiental_bacharelado_guajara_mirim_ppc_2024/ppc.pdf"
+  },
+  "gestao_comercial_tecnologo_presidente_medici_ppc_2025": {
+    "nome": "Gestão Comercial — Tecnólogo — Presidente Médici — PPC 2025",
+    "campus": "Presidente Médici",
+    "versao": "PPC 2025",
+    "pasta": "cursos/gestao_comercial_tecnologo_presidente_medici_ppc_2025",
+    "arquivo_pdf": "cursos/gestao_comercial_tecnologo_presidente_medici_ppc_2025/ppc.pdf"
+  },
+  "gestao_da_tecnologia_da_informacao_tecnologo_cacoal_resolucao_804_2025": {
+    "nome": "Gestão da Tecnologia da Informação — Tecnólogo — Cacoal — Resolução 804/2025",
+    "campus": "Cacoal",
+    "versao": "Resolução 804/2025",
+    "pasta": "cursos/gestao_da_tecnologia_da_informacao_tecnologo_cacoal_resolucao_804_2025",
+    "arquivo_pdf": "cursos/gestao_da_tecnologia_da_informacao_tecnologo_cacoal_resolucao_804_2025/ppc.pdf"
+  },
+  "historia_licenciatura_porto_velho_ppc_2013": {
+    "nome": "História — Licenciatura — Porto Velho — PPC 2013",
+    "campus": "Porto Velho",
+    "versao": "PPC 2013",
+    "pasta": "cursos/historia_licenciatura_porto_velho_ppc_2013",
+    "arquivo_pdf": "cursos/historia_licenciatura_porto_velho_ppc_2013/ppc.pdf",
+    "pdf_conferido": "d8f1a662017651035456722c5836d2715de1f10048da4e1ad5dacd67e66f548c"
+  },
+  "historia_licenciatura_rolim_de_moura_ppc_2008": {
+    "nome": "História — Licenciatura — Rolim de Moura — PPC 2008",
+    "campus": "Rolim de Moura",
+    "versao": "PPC 2008",
+    "pasta": "cursos/historia_licenciatura_rolim_de_moura_ppc_2008",
+    "arquivo_pdf": "cursos/historia_licenciatura_rolim_de_moura_ppc_2008/ppc.pdf"
+  },
+  "jornalismo_bacharelado_porto_velho_resolucao_617_2023": {
+    "nome": "Jornalismo — Bacharelado — Porto Velho — Resolução 617/2023",
+    "campus": "Porto Velho",
+    "versao": "Resolução 617/2023",
+    "pasta": "cursos/jornalismo_bacharelado_porto_velho_resolucao_617_2023",
+    "arquivo_pdf": "cursos/jornalismo_bacharelado_porto_velho_resolucao_617_2023/ppc.pdf"
+  },
+  "letras_espanhol_licenciatura_porto_velho_ppc_2016": {
+    "nome": "Letras-Espanhol — Licenciatura — Porto Velho — PPC 2016",
+    "campus": "Porto Velho",
+    "versao": "PPC 2016",
+    "pasta": "cursos/letras_espanhol_licenciatura_porto_velho_ppc_2016",
+    "arquivo_pdf": "cursos/letras_espanhol_licenciatura_porto_velho_ppc_2016/ppc.pdf"
+  },
+  "letras_ingles_licenciatura_ariquemes_ppc_2024": {
+    "nome": "Letras-Inglês — Licenciatura — Ariquemes — PPC 2024",
+    "campus": "Ariquemes",
+    "versao": "PPC 2024",
+    "pasta": "cursos/letras_ingles_licenciatura_ariquemes_ppc_2024",
+    "arquivo_pdf": "cursos/letras_ingles_licenciatura_ariquemes_ppc_2024/ppc.pdf"
+  },
+  "letras_ingles_licenciatura_porto_velho_ano_nao_identificado_na_capa": {
+    "nome": "Letras-Inglês — Licenciatura — Porto Velho — Ano não identificado na capa",
+    "campus": "Porto Velho",
+    "versao": "Ano não identificado na capa",
+    "pasta": "cursos/letras_ingles_licenciatura_porto_velho_ano_nao_identificado_na_capa",
+    "arquivo_pdf": "cursos/letras_ingles_licenciatura_porto_velho_ano_nao_identificado_na_capa/ppc.pdf"
+  },
+  "letras_libras_licenciatura_porto_velho_ppc_2017": {
+    "nome": "Letras-Libras — Licenciatura — Porto Velho — PPC 2017",
+    "campus": "Porto Velho",
+    "versao": "PPC 2017",
+    "pasta": "cursos/letras_libras_licenciatura_porto_velho_ppc_2017",
+    "arquivo_pdf": "cursos/letras_libras_licenciatura_porto_velho_ppc_2017/ppc.pdf"
+  },
+  "letras_portugues_licenciatura_ead_uab_porto_velho_ppc_2007": {
+    "nome": "Letras-Português — Licenciatura — EaD/UAB — Porto Velho — PPC 2007",
+    "campus": "Porto Velho",
+    "versao": "PPC 2007",
+    "pasta": "cursos/letras_portugues_licenciatura_ead_uab_porto_velho_ppc_2007",
+    "arquivo_pdf": "cursos/letras_portugues_licenciatura_ead_uab_porto_velho_ppc_2007/ppc.pdf"
+  },
+  "letras_portugues_licenciatura_guajara_mirim_ppc_1999": {
+    "nome": "Letras-Português — Licenciatura — Guajará-Mirim — PPC 1999",
+    "campus": "Guajará-Mirim",
+    "versao": "PPC 1999",
+    "pasta": "cursos/letras_portugues_licenciatura_guajara_mirim_ppc_1999",
+    "arquivo_pdf": "cursos/letras_portugues_licenciatura_guajara_mirim_ppc_1999/ppc.pdf"
+  },
+  "letras_portugues_licenciatura_vilhena_ppc_2024": {
+    "nome": "Letras-Português — Licenciatura — Vilhena — PPC 2024",
+    "campus": "Vilhena",
+    "versao": "PPC 2024",
+    "pasta": "cursos/letras_portugues_licenciatura_vilhena_ppc_2024",
+    "arquivo_pdf": "cursos/letras_portugues_licenciatura_vilhena_ppc_2024/ppc.pdf"
+  },
+  "matematica_bacharelado_porto_velho_ppc_2023": {
+    "nome": "Matemática — Bacharelado — Porto Velho — PPC 2023",
+    "campus": "Porto Velho",
+    "versao": "PPC 2023",
+    "pasta": "cursos/matematica_bacharelado_porto_velho_ppc_2023",
+    "arquivo_pdf": "cursos/matematica_bacharelado_porto_velho_ppc_2023/ppc.pdf"
+  },
+  "matematica_licenciatura_ji_parana_ppc_2016_resolucao_186_2020": {
+    "nome": "Matemática — Licenciatura — Ji-Paraná — PPC 2016 — Resolução 186/2020",
+    "campus": "Ji-Paraná",
+    "versao": "PPC 2016 — Resolução 186/2020",
+    "pasta": "cursos/matematica_licenciatura_ji_parana_ppc_2016_resolucao_186_2020",
+    "arquivo_pdf": "cursos/matematica_licenciatura_ji_parana_ppc_2016_resolucao_186_2020/ppc.pdf"
+  },
+  "matematica_licenciatura_porto_velho_ppc_2015": {
+    "nome": "Matemática — Licenciatura — Porto Velho — PPC 2015",
+    "campus": "Porto Velho",
+    "versao": "PPC 2015",
+    "pasta": "cursos/matematica_licenciatura_porto_velho_ppc_2015",
+    "arquivo_pdf": "cursos/matematica_licenciatura_porto_velho_ppc_2015/ppc.pdf"
+  },
+  "medicina_bacharelado_porto_velho_ppc_2017_resolucao_545_2018": {
+    "nome": "Medicina — Bacharelado — Porto Velho — PPC 2017 — Resolução 545/2018",
+    "campus": "Porto Velho",
+    "versao": "PPC 2017 — Resolução 545/2018",
+    "pasta": "cursos/medicina_bacharelado_porto_velho_ppc_2017_resolucao_545_2018",
+    "arquivo_pdf": "cursos/medicina_bacharelado_porto_velho_ppc_2017_resolucao_545_2018/ppc.pdf"
+  },
+  "medicina_veterinaria_bacharelado_rolim_de_moura_ppc_2015": {
+    "nome": "Medicina Veterinária — Bacharelado — Rolim de Moura — PPC 2015",
+    "campus": "Rolim de Moura",
+    "versao": "PPC 2015",
+    "pasta": "cursos/medicina_veterinaria_bacharelado_rolim_de_moura_ppc_2015",
+    "arquivo_pdf": "cursos/medicina_veterinaria_bacharelado_rolim_de_moura_ppc_2015/ppc.pdf"
+  },
+  "musica_licenciatura_porto_velho_ppc_2023": {
+    "nome": "Música — Licenciatura — Porto Velho — PPC 2023",
+    "campus": "Porto Velho",
+    "versao": "PPC 2023",
+    "pasta": "cursos/musica_licenciatura_porto_velho_ppc_2023",
+    "arquivo_pdf": "cursos/musica_licenciatura_porto_velho_ppc_2023/ppc.pdf"
+  },
+  "pedagogia_licenciatura_ariquemes_ppc_2016": {
+    "nome": "Pedagogia — Licenciatura — Ariquemes — PPC 2016",
+    "campus": "Ariquemes",
+    "versao": "PPC 2016",
+    "pasta": "cursos/pedagogia_licenciatura_ariquemes_ppc_2016",
+    "arquivo_pdf": "cursos/pedagogia_licenciatura_ariquemes_ppc_2016/ppc.pdf"
+  },
+  "pedagogia_licenciatura_guajara_mirim_ppc_2016_adequacao_a_partir_de_2017": {
+    "nome": "Pedagogia — Licenciatura — Guajará-Mirim — PPC 2016 — adequação a partir de 2017",
+    "campus": "Guajará-Mirim",
+    "versao": "PPC 2016 — adequação a partir de 2017",
+    "pasta": "cursos/pedagogia_licenciatura_guajara_mirim_ppc_2016_adequacao_a_partir_de_2017",
+    "arquivo_pdf": "cursos/pedagogia_licenciatura_guajara_mirim_ppc_2016_adequacao_a_partir_de_2017/ppc.pdf"
+  },
+  "pedagogia_licenciatura_rolim_de_moura_ppc_2008": {
+    "nome": "Pedagogia — Licenciatura — Rolim de Moura — PPC 2008",
+    "campus": "Rolim de Moura",
+    "versao": "PPC 2008",
+    "pasta": "cursos/pedagogia_licenciatura_rolim_de_moura_ppc_2008",
+    "arquivo_pdf": "cursos/pedagogia_licenciatura_rolim_de_moura_ppc_2008/ppc.pdf"
+  },
+  "pedagogia_licenciatura_vilhena_ppc_2009": {
+    "nome": "Pedagogia — Licenciatura — Vilhena — PPC 2009",
+    "campus": "Vilhena",
+    "versao": "PPC 2009",
+    "pasta": "cursos/pedagogia_licenciatura_vilhena_ppc_2009",
+    "arquivo_pdf": "cursos/pedagogia_licenciatura_vilhena_ppc_2009/ppc.pdf"
+  },
+  "psicologia_porto_velho_ppc_2024": {
+    "nome": "Psicologia — Porto Velho — PPC 2024",
+    "campus": "Porto Velho",
+    "versao": "PPC 2024",
+    "pasta": "cursos/psicologia_porto_velho_ppc_2024",
+    "arquivo_pdf": "cursos/psicologia_porto_velho_ppc_2024/ppc.pdf"
+  },
+  "quimica_licenciatura_porto_velho_resolucao_544_2018": {
+    "nome": "Química — Licenciatura — Porto Velho — Resolução 544/2018",
+    "campus": "Porto Velho",
+    "versao": "Resolução 544/2018",
+    "pasta": "cursos/quimica_licenciatura_porto_velho_resolucao_544_2018",
+    "arquivo_pdf": "cursos/quimica_licenciatura_porto_velho_resolucao_544_2018/ppc.pdf"
+  },
+  "teatro_licenciatura_porto_velho_ppc_2015": {
+    "nome": "Teatro — Licenciatura — Porto Velho — PPC 2015",
+    "campus": "Porto Velho",
+    "versao": "PPC 2015",
+    "pasta": "cursos/teatro_licenciatura_porto_velho_ppc_2015",
+    "arquivo_pdf": "cursos/teatro_licenciatura_porto_velho_ppc_2015/ppc.pdf"
+  },
+  "zootecnia_bacharelado_presidente_medici_resolucao_766_2025": {
+    "nome": "Zootecnia — Bacharelado — Presidente Médici — Resolução 766/2025",
+    "campus": "Presidente Médici",
+    "versao": "Resolução 766/2025",
+    "pasta": "cursos/zootecnia_bacharelado_presidente_medici_resolucao_766_2025",
+    "arquivo_pdf": "cursos/zootecnia_bacharelado_presidente_medici_resolucao_766_2025/ppc.pdf"
+  }
+}
