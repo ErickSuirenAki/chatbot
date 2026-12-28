@@ -1,0 +1,3 @@
+# Wheels do índice oficial CPU. Manter a dupla também como restrição do pip.
+torch==2.13.0+cpu
+torchvision==0.28.0+cpu
