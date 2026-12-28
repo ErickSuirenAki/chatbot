@@ -112,6 +112,8 @@ def conferir(ficha, resultado, selo, *, exigir=True):
         raise ValueError("O relatório não corresponde ao documento e ao escopo.")
     if exigir:
         validar_qualidade(r["resumo"])
+        if r.get("sem_fragmentos"):
+            raise ValueError("Há páginas sem fragmentos. Confira e corrija a extração.")
         if any(p.get("falha") or (p["tipo"] != "branca" and not texto_pagina(r, p).strip())
                for p in diag["paginas"]):
             raise ValueError("Há páginas sem extração válida.")
@@ -124,16 +126,29 @@ def texto_pagina(r, p):
 
 
 def fragmentos(curso, r):
+    from extracao_ppc import avaliar_texto
     from processar_pdf import fragmentar
     docs = []
+    # Recalcular somente os avisos desta etapa ao editar ou restaurar páginas.
+    anteriores = r.get("avisos_fragmentacao", [])
+    avisos = []
+    faltantes = []
     for p in r["diagnostico"]["paginas"]:
         if p["tipo"] == "branca":
             continue
         texto = texto_pagina(r, p)
-        if not texto.strip():
-            continue
-        lote = fragmentar(texto, curso, r["sha256"]+".pdf")
+        lote = (fragmentar(texto, curso, r["sha256"]+".pdf", por_pagina=True)
+                if avaliar_texto(texto)["validos"] else [])
+        numero = p["pagina"]
+        if not lote:
+            faltantes.append(numero)
+            avisos.append(f"Página {numero} sem conteúdo fragmentável. Confira a extração antes de aprovar.")
+        elif lote[0].metadata.get("texto_direto"):
+            avisos.append(f"Página {numero} sem corpo Markdown útil. Texto original preservado. Confira os títulos.")
         for doc in lote:
             doc.metadata.update(pagina_original=p["pagina"], metodo=p["metodo"])
         docs.extend(lote)
+    r["avisos"] = [a for a in r.get("avisos", []) if a not in anteriores] + avisos
+    r["avisos_fragmentacao"] = avisos
+    r["sem_fragmentos"] = faltantes
     return docs

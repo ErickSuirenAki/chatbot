@@ -27,7 +27,7 @@ def processar_pdf_do_curso(curso_id, pasta, arquivo_pdf=None, modo="auto"):
     return docs
 
 
-def fragmentar(md_content, curso_id, caminho_pdf):
+def fragmentar(md_content, curso_id, caminho_pdf, *, por_pagina=False):
     from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
     headers_to_split_on = [("#", "Header 1"), ("##", "Header 2"), ("###", "Header 3")]
@@ -37,13 +37,20 @@ def fragmentar(md_content, curso_id, caminho_pdf):
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=TAMANHO_FRAGMENTO, chunk_overlap=SOBREPOSICAO)
     docs_pdf = text_splitter.split_documents(sections)
 
+    if por_pagina and not any(c.isalnum() for d in docs_pdf for c in d.page_content):
+        # O separador Markdown move títulos para metadados e pode não criar
+        # nenhuma seção. Conservar a página original com os mesmos limites.
+        docs_pdf = text_splitter.create_documents([md_content])
+        for doc in docs_pdf:
+            doc.metadata["texto_direto"] = True
+
     # Adiciona o metadado de curso em cada chunk vindo do PDF
     # Sem isso, o retriever não conseguiria filtrar por curso depois
     for doc in docs_pdf:
         doc.metadata["curso"] = curso_id
         doc.metadata["source"] = caminho_pdf
 
-    if not docs_pdf:
+    if not docs_pdf and not por_pagina:
         raise ValueError(f"Nenhum texto extraído de {caminho_pdf}; verifique o PDF.")
     print(f"    → {len(docs_pdf)} fragmentos extraídos do PDF")
     return docs_pdf

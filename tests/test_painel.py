@@ -172,6 +172,38 @@ class PainelTest(unittest.TestCase):
             self.api("publicar", curso="teste", revisao="0"*64, confirmar=True)
         self.emb.embed_documents.assert_not_called()
 
+    def test_repetir_apos_falha_de_fragmentacao_reusa_cache(self):
+        ficha = self.ficha()
+        self.converter.side_effect = lambda motor, caminho, n: (
+            "# Formação Intercultural" if n == 1 else TEXTO, 0, .95)
+        tarefa = self.api("enfileirar", ficha=ficha, tipo="extrair")
+        with patch("admin_documentos.fragmentos", side_effect=ValueError("fragmentação")):
+            self.assertTrue(worker.executar_uma())
+        self.assertEqual(self.api("resumo")["tarefas"][0]["estado"], "falha")
+        cache, = (self.tmp / "cache" / "extracao").glob("*.json")
+        original = cache.read_bytes()
+        self.converter.reset_mock()
+        self.converter.side_effect = AssertionError("OCR repetido")
+        nova = self.api("repetir", tarefa=tarefa)
+        self.assertTrue(worker.executar_uma())
+        r, logs = self.api("acompanhar", tarefa=nova)
+        self.assertTrue(any("Cache de extração verificado" in l["mensagem"] for l in logs))
+        self.converter.assert_not_called()
+        self.assertEqual(cache.read_bytes(), original)
+        self.assertEqual(r["resumo"]["fragmentos"], 2)
+        self.assertIn("Página 1", r["avisos_fragmentacao"][0])
+        self.assertFalse(self.api("resumo")["tarefas"][0]["decisao"])
+        self.emb.embed_documents.assert_not_called()
+
+    def test_pagina_sem_fragmentos_exige_correcao(self):
+        self.converter.side_effect = lambda motor, caminho, n: ("###" if n == 1 else TEXTO, 0, .95)
+        tarefa = self.processar(self.ficha(), "extrair")
+        r, _ = self.api("acompanhar", tarefa=tarefa)
+        self.assertEqual(r["sem_fragmentos"], [1])
+        self.assertEqual(r["resumo"]["fragmentos"], 1)
+        with self.assertRaises(ValueError):
+            self.api("aprovar", tarefa=tarefa)
+
     def test_worker_e_publicacao(self):
         ficha = self.ficha()
         rev = self.indexar(ficha)
