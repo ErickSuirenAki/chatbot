@@ -39,15 +39,13 @@ def arquivo(sha):
     return caminho_seguro(diretorio(), "pdfs", sha+".pdf")
 
 
-def guardar(nome, conteudo):
+def validar_pdf(nome, conteudo):
     if (not re.fullmatch(r"[^/\\\x00-\x1f]+\.[pP][dD][fF]", nome)
             or not conteudo.startswith(b"%PDF-") or b"%%EOF" not in conteudo[-4096:]):
         raise ValueError("Envie um arquivo PDF válido, sem caminhos no nome.")
     if len(conteudo) > int(os.getenv("PPC_MAX_MB", "100")) * 1024**2:
         raise ValueError("Arquivo acima do tamanho permitido.")
     sha = hashlib.sha256(conteudo).hexdigest()
-    destino = arquivo(sha)
-    destino.parent.mkdir(mode=0o700, exist_ok=True)
     with _pdf_lock, pdfium.PdfDocument(conteudo) as doc:
         total = len(doc)
         if pdfium.raw.FPDF_GetSecurityHandlerRevision(doc) != -1:
@@ -59,6 +57,13 @@ def guardar(nome, conteudo):
             pagina.close()
             if min(w, h) <= 0 or max(w, h) > 4000 or w*h > 3500000:
                 raise ValueError("Dimensão de página não permitida.")
+    return sha, total
+
+
+def guardar(nome, conteudo):
+    sha, total = validar_pdf(nome, conteudo)
+    destino = arquivo(sha)
+    destino.parent.mkdir(mode=0o700, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=destino.parent) as tmp:
         tmp.write(conteudo)
         tmp.flush()

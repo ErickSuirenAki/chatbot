@@ -93,7 +93,16 @@ def _cadastrar(db, curso, sha, selecao, campos, atualizar=False):
                       (curso, json.dumps(dados, ensure_ascii=False), sha, json.dumps(paginas), agora())).lastrowid
 
 
-def _enfileirar(db, usuario, ficha, tipo, modo="auto", origem=None, selecao=None, confirmar=False, versao=None):
+def _enfileirar(db, usuario, ficha, tipo, modo="auto", origem=None, selecao=None, confirmar=False, versao=None,
+                carga_inicial=False):
+    if carga_inicial:
+        # A leitura e a inserção participam do mesmo BEGIN IMMEDIATE.
+        anterior = db.execute("SELECT * FROM tarefas WHERE ficha=? ORDER BY id DESC LIMIT 1",
+                              (ficha,)).fetchone()
+        if not ((tipo == "diagnosticar" and anterior is None) or
+                (tipo == "extrair" and anterior and anterior["tipo"] == "diagnosticar"
+                 and anterior["estado"] == "concluída" and anterior["modo"] == "auto")):
+            raise ValueError("A fila da ficha mudou. Consulte novamente antes de continuar.")
     matriz = None
     if tipo not in ("diagnosticar", "extrair", "refazer", "indexar"):
         raise ValueError("Operação de processamento inválida.")
