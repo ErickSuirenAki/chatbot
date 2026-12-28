@@ -119,6 +119,18 @@ class InterfaceTest(unittest.TestCase):
         estado = self.app.session_state
         return estado['todas_conversas'][estado['curso_atual']][estado['conversa_ativa_id']]['mensagens']
 
+    def test_sobrecarga_e_outra_sessao(self):
+        self.preparar_app(["Objetivo geral do curso " + "formar profissionais " * 12])
+        self.post.return_value.__enter__.return_value.status_code = 503
+        resposta = self.perguntar()[-1]
+        self.assertIn("ocupado", resposta["content"])
+        self.assertNotIn("Não encontrei", resposta["content"])
+        outra = AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'appOllamaLocal.py'),
+                                  default_timeout=15).run()
+        outra.chat_input[0].set_value("Qual a carga horária de Programação II?").run()
+        self.assertNotIn("ocupado", str(outra.session_state["todas_conversas"]))
+        self.assertNotIn("Programação II", str(self.app.session_state["todas_conversas"]))
+
     def test_fluxo_stream_contexto_e_exportacao(self):
         import streamlit as st
         from streamlit.runtime.scriptrunner_utils.script_run_context import ScriptRunContext

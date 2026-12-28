@@ -4,6 +4,7 @@ import json
 import logging
 import os
 from rag_ppc import consultar
+from desempenho import classificar, etapa, marcar, medir
 from pathlib import Path
 
 from collections import Counter
@@ -70,11 +71,14 @@ def recuperar_contexto(pergunta, curso_id):
         if (caminho / "chroma.sqlite3").is_file():
             db = carregar_banco(str(caminho))
             retriever = db.as_retriever(search_kwargs={"k": 2, "filter": {"curso": curso_id}})
-            for doc in retriever.invoke(pergunta):
+            with etapa("vetorial_legado"):
+                documentos = retriever.invoke(pergunta)
+            for doc in documentos:
                 titulos = [doc.metadata[chave] for chave in ("Header 1", "Header 2", "Header 3") if chave in doc.metadata]
                 semanticos.append("\n".join([*titulos, doc.page_content]))
     except Exception:
-        logger.exception("Busca semântica indisponível para %s", curso_id)
+        logger.warning("Busca semântica legada indisponível")
+        marcar("degradacao")
     return textuais, semanticos
 
 
@@ -190,18 +194,29 @@ def responder_com_ppc(pergunta, curso_id, base):
         texto, _ = consultar(pergunta, get_memoria(), base, curso_id, info_atual.get("revisao"),
                              conferido, lambda p: recuperar_contexto(p, curso_id),
                              OLLAMA_URL, MODEL, diagnostico, nome_curso=info_atual["nome"])
-    except Exception:
-        if "prompt" in diagnostico:
-            logger.error("Falha na geração da resposta para %s", curso_id)
+    except Exception as erro:
+        resultado = classificar(erro)
+        if resultado in ("sobrecarga", "timeout"):
+            mensagem["erro_geracao"] = True
+            mensagem["content"] = ("O serviço está temporariamente ocupado. Tente novamente em instantes."
+                                   if resultado == "sobrecarga" else
+                                   "O tempo de espera foi excedido. Tente novamente em instantes.")
+            if resultado == "timeout":
+                logger.error("Prazo de resposta excedido")
+                saida.error(mensagem["content"])
+            else:
+                saida.warning(mensagem["content"])
+        elif "prompt" in diagnostico:
+            logger.error("Falha na geração da resposta")
             mensagem["trechos_ppc"] = diagnostico["contexto"]
             mensagem["erro_geracao"] = True
             mensagem["content"] = "Não foi possível concluir sua resposta. Por favor, tente novamente."
             saida.error(mensagem["content"])
         else:
-            logger.error("Falha ao consultar o PPC de %s", curso_id)
+            logger.error("Falha ao consultar o PPC")
             mensagem["content"] = "Não foi possível consultar o PPC. Tente novamente."
             saida.warning(mensagem["content"])
-        return mensagem
+        return mensagem, resultado
 
     if diagnostico["caminho"] == "extrativo":
         mensagem["trechos_ppc"] = diagnostico["contexto"]
@@ -210,8 +225,9 @@ def responder_com_ppc(pergunta, curso_id, base):
         for fim in range(120, len(texto), 120):
             saida.markdown(texto[:fim])
     mensagem["content"] = texto
-    saida.markdown(texto)
-    return mensagem
+    with etapa("renderizacao_final"):
+        saida.markdown(texto)
+    return mensagem, diagnostico["caminho"]
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -245,17 +261,23 @@ if prompt := st.chat_input(f"Pergunte sobre o PPC de {nome_selecionado}...", key
         st.markdown(prompt)
 
     with st.chat_message("assistant", avatar=":material/school:"):
-        try:
-            if publicado:
-                base, indice_publicado = fontes(CHROMA_PATH, curso_atual, info_atual)
+        with medir() as tempos:
+            try:
+                with etapa("preparar"):
+                    if publicado:
+                        base, indice_publicado = fontes(CHROMA_PATH, curso_atual, info_atual)
+                    else:
+                        base = carregar_matriz(curso_atual, info_atual["pasta"])
+            except Exception:
+                resultado = "falha_tecnica"
+                resposta = {"role": "assistant", "content": "O PPC selecionado está indisponível."}
+                st.error(resposta["content"])
             else:
-                base = carregar_matriz(curso_atual, info_atual["pasta"])
-        except Exception:
-            logger.exception("Fontes indisponíveis para %s", curso_atual)
-            resposta = {"role": "assistant", "content": "O PPC selecionado está indisponível."}
-            st.error(resposta["content"])
-        else:
-            resposta = responder_com_ppc(prompt, curso_atual, base)
+                resposta, resultado = responder_com_ppc(prompt, curso_atual, base)
+        if os.getenv("PPC_METRICAS") == "1":
+            print(json.dumps(dict(resultado=resultado, segundos=tempos)), flush=True)
+        elif resultado == "falha_tecnica":
+            logger.error("Falha ao consultar as fontes do PPC")
 
     mensagens.append(resposta)
 

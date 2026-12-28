@@ -119,6 +119,12 @@ def expandir(pergunta):
 
 
 def candidatos(pergunta, indice):
+    from desempenho import etapa
+    with etapa("textual"):
+        return _candidatos(pergunta, indice)
+
+
+def _candidatos(pergunta, indice):
     """Recupera janelas e continuações da mesma seção na ordem documental."""
     consulta = expandir(pergunta)
     iniciais = buscar_trechos(consulta, indice, limite=12)

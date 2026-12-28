@@ -17,3 +17,7 @@ pendencia/
 tests/
 contexto.md
 docker-compose.local.yml
+CONTINUIDADE.md
+FASE*_DIAGNOSTICO.md
+FASE8_DESEMPENHO.md
+diagnostico_indexacao_ppcs.md

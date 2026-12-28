@@ -121,6 +121,50 @@ class PublicacoesTest(unittest.TestCase):
         for c, r in cursos.items():
             self.assertEqual(p.catalogo(self.raiz)[c]["revisao"], r)
 
+    def test_replicas_invalidadas_e_integridade(self):
+        primeira = self.publicar()
+        self.addCleanup(p.limpar_replicas)
+
+        def buscar():
+            ref = p.catalogo(self.raiz)[CURSO]
+            return p.buscar_individual(self.raiz, CURSO, ref, "objetivos")
+
+        with patch.object(p.shutil, "copytree", wraps=p.shutil.copytree) as copiar:
+            buscar()
+            total = copiar.call_count
+            buscar()
+            self.assertEqual(total, copiar.call_count)
+        caminho = next(iter(p._replicas.values()))[3]
+        self.publicar(carga=90)
+        self.assertFalse(caminho.exists())
+        self.assertIn("90", str(buscar()))
+        p.reverter(self.raiz, CURSO, primeira.name)
+        self.assertFalse(p._replicas)
+        self.assertIn("60", str(buscar()))
+        p.desativar(self.raiz, CURSO)
+        self.assertFalse(p._replicas)
+        p.reverter(self.raiz, CURSO, primeira.name)
+        buscar()
+        (primeira / "chroma.sqlite3").write_bytes(b"corrompido")
+        with self.assertRaises(ValueError):
+            buscar()
+        self.assertFalse(p._replicas)
+
+    def test_expulsao_espera_leitor_e_respeita_teto(self):
+        import os
+        pasta = self.publicar()
+        ref = p.catalogo(self.raiz)[CURSO]
+        self.addCleanup(p.limpar_replicas)
+        with ThreadPoolExecutor(1) as ex:
+            with p._replica(pasta, CURSO, ref["selo"], True):
+                limpeza = ex.submit(p.limpar_replicas)
+                self.assertFalse(limpeza.done())
+            limpeza.result(timeout=10)
+        self.assertFalse(p._replicas)
+        with patch.dict(os.environ, PPC_CHROMA_MIB="0"):
+            p.buscar_individual(self.raiz, CURSO, ref, "objetivos")
+            self.assertFalse(p._replicas)
+
     def test_catalogo_e_cache(self):
         pasta = self.criar("novo")
         self.assertNotIn("novo", p.catalogo(self.raiz))

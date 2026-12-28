@@ -4,6 +4,7 @@ import re
 from time import monotonic
 
 import requests
+from desempenho import etapa, ollama, Sobrecarga
 
 from busca_ppc import CABECALHO_GRAU, _termos, expandir
 from cargas_ppc import responder_carga_curso, responder_perfil_curso
@@ -128,14 +129,25 @@ def ordenar(pergunta, textuais, semanticos, nome_curso=""):
 
 
 def selecionar(prompt, url, modelo, limite):
+    return ollama.executar(_http, prompt, url, modelo, limite)
+
+
+def _http(prompt, url, modelo, limite, *, fim):
     esquema = {"type":"object", "properties":{"fonte":{"type":"integer","enum":list(range(limite+1))}},
                "required":["fonte"], "additionalProperties":False}
     dados = dict(model=modelo, prompt=prompt, stream=True, think=False, keep_alive="30m",
                  format=esquema, options=dict(temperature=0, seed=42, num_predict=32, num_ctx=4096))
-    with requests.post(url, json=dados, stream=True, timeout=(10, 60)) as resposta:
+    restante = fim - monotonic()
+    if restante <= 0:
+        raise TimeoutError()
+    with requests.post(url, json=dados, stream=True, timeout=(min(10, restante), restante)) as resposta:
+        if resposta.status_code in (429, 503):
+            raise Sobrecarga()
         resposta.raise_for_status()
         partes = []
         for linha in resposta.iter_lines():
+            if monotonic() >= fim:
+                raise TimeoutError()
             if not linha:
                 continue
             item = json.loads(linha)
@@ -189,7 +201,8 @@ def suficiente(q, trecho):
 def consultar(pergunta, memoria, base, curso, revisao, conferido, recuperar, url, modelo, diagnostico=None, nome_curso=""):
     inicio = monotonic()
     d = diagnostico if diagnostico is not None else {}
-    consulta, duvida = resolver_continuacao(pergunta, memoria, base, curso)
+    with etapa("interpretacao"):
+        consulta, duvida = resolver_continuacao(pergunta, memoria, base, curso)
     # Nunca incorporar uma resposta anterior como se fosse fonte documental.
     consulta, contexto_anterior, _ = consulta.partition("\nContexto da conversa:")
     q = norm(consulta)
@@ -223,7 +236,8 @@ def consultar(pergunta, memoria, base, curso, revisao, conferido, recuperar, url
         return resposta, d
     textuais, semanticos = recuperar(consulta)
     d.update(textuais=textuais, semanticos=semanticos)
-    d["fragmentos"] = ordenar(consulta, textuais, semanticos, nome_curso)
+    with etapa("ordenacao"):
+        d["fragmentos"] = ordenar(consulta, textuais, semanticos, nome_curso)
     contexto = [x["texto"] for x in d["fragmentos"]]
     d.update(contexto=contexto, recuperacao=monotonic()-inicio, caminho="recusa")
     if not contexto:
@@ -248,7 +262,9 @@ def consultar(pergunta, memoria, base, curso, revisao, conferido, recuperar, url
     antes = monotonic()
     escolha = selecionar(prompt, url, modelo, len(contexto))
     d.update(geracao=monotonic()-antes, fonte=escolha)
-    if not 1 <= escolha <= len(contexto) or not suficiente(q, contexto[escolha-1]):
+    with etapa("validacao"):
+        valida = 1 <= escolha <= len(contexto) and suficiente(q, contexto[escolha-1])
+    if not valida:
         d["motivo"] = "a fonte selecionada não sustenta a solicitação"
         return RECUSA, d
     d["caminho"] = "extrativo"

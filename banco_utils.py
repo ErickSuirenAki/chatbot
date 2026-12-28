@@ -6,23 +6,54 @@ import os
 import shutil
 import tempfile
 import uuid
+from threading import BoundedSemaphore, Lock
+
+from desempenho import etapa, inteiro
+
+_iniciar = Lock()
+_inferencias = BoundedSemaphore(inteiro("PPC_BGE_ATIVAS", 1))
+
+
+class EmbeddingsControlados:
+    def __init__(self, modelo):
+        self.modelo = modelo
+
+    def embed_query(self, texto):
+        with etapa("fila_bge"):
+            _inferencias.acquire()
+        try:
+            with etapa("embedding"):
+                return self.modelo.embed_query(texto)
+        finally:
+            _inferencias.release()
+
+    def embed_documents(self, textos):
+        with _inferencias:
+            return self.modelo.embed_documents(textos)
 
 
 MODELO_EMBEDDINGS = "BAAI/bge-m3"
 
 
-@lru_cache(maxsize=2)
 def carregar_embeddings(apenas_local=False):
+    with etapa("obter_bge"), _iniciar:
+        return _modelo(bool(apenas_local))
+
+
+@lru_cache(maxsize=2)
+def _modelo(apenas_local):
     """Compartilha o BGE-M3 entre clientes no mesmo processo e modo de execução."""
     from langchain_huggingface import HuggingFaceEmbeddings
 
+    import torch
+    torch.set_num_threads(inteiro("PPC_BGE_THREADS", 2))
     opcoes = {"device": "cpu"}
     if apenas_local:
         opcoes["local_files_only"] = True
-    return HuggingFaceEmbeddings(
+    return EmbeddingsControlados(HuggingFaceEmbeddings(
         model_name=MODELO_EMBEDDINGS, model_kwargs=opcoes,
         encode_kwargs={"normalize_embeddings": True},
-    )
+    ))
 
 
 def caminho_banco(raiz="./chroma_db"):

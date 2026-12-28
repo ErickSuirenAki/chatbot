@@ -1,5 +1,9 @@
 """Catálogo de leitura e transações administrativas sobre revisões seladas."""
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
+import atexit
+from collections import OrderedDict
+from threading import Lock
+from desempenho import etapa, inteiro
 from datetime import datetime, timezone
 from functools import lru_cache
 import fcntl
@@ -54,13 +58,17 @@ def _ler_revisao(pasta, curso, selo=None):
 
 
 @contextmanager
-def abrir_copia(pasta, curso, selo=None):
+def abrir_copia(pasta, curso, selo=None, *, caminhos=None):
     """O Chroma pode escrever até durante uma busca. Nunca abrir o original."""
     from chromadb import PersistentClient
-    dados, digest = _ler_revisao(pasta, curso, selo)
+    with etapa("integridade"):
+        dados, digest = _ler_revisao(pasta, curso, selo)
     with tempfile.TemporaryDirectory() as tmp:
         copia = Path(tmp)
-        shutil.copytree(pasta, copia, dirs_exist_ok=True, symlinks=True)
+        if caminhos is not None:
+            caminhos.append(copia)
+        with etapa("copiar"):
+            shutil.copytree(pasta, copia, dirs_exist_ok=True, symlinks=True)
         if hashes_indice(copia) != dados["arquivos"]:
             raise ValueError("Índice alterado durante a cópia.")
         with PersistentClient(path=tmp) as cliente:
@@ -118,7 +126,7 @@ def _referencia(e, revisao, selo):
     return dict(info, revisao=revisao, selo=selo, pdf_sha256=e["pdf_sha256"])
 
 
-@lru_cache(maxsize=6)
+@lru_cache(maxsize=inteiro("PPC_FONTES_ENTRADAS", 6, 0))
 def _carregar(pasta, curso, selo, assinatura):
     return _extrair(pasta, curso, selo)
 
@@ -131,7 +139,13 @@ def fontes(raiz, curso, info):
             raise ValueError("Link na revisão.")
         s = p.stat()
         assinatura.append((p.relative_to(pasta), s.st_ino, s.st_size, s.st_ctime_ns))
-    ref, base, textual = _carregar(pasta, curso, info["selo"], tuple(assinatura))
+    # Limite pelo tamanho de origem. Objetos Python podem ocupar mais RAM.
+    teto = inteiro("PPC_FONTES_MIB_POR_REVISAO", 32, 0) * 1024**2
+    with etapa("fontes"), _fontes_lock:
+        if sum(entrada[2] for entrada in assinatura) > teto:
+            ref, base, textual = _extrair(pasta, curso, info["selo"])
+        else:
+            ref, base, textual = _carregar(pasta, curso, info["selo"], tuple(assinatura))
     if ref != info:
         raise ValueError("Publicação divergente da revisão.")
     return base, textual
@@ -179,7 +193,9 @@ def _ler(raiz):
 
 def catalogo(raiz):
     cursos = {k: dict(v) for k, v in LEGADOS.items()}
-    for curso, ref in _ler(raiz)["cursos"].items():
+    dados = _ler(raiz)
+    _sincronizar(raiz, dados)
+    for curso, ref in dados["cursos"].items():
         if ref is None:
             cursos.pop(curso, None)
         else:
@@ -247,6 +263,7 @@ def _alterar(raiz, curso, acao, revisao=None):
             _gravar(raiz, dict(dados, versao=dados["versao"] + 1,
                                cursos=estados,
                                historico=[*dados["historico"], evento]))
+        _sincronizar(raiz, _ler(raiz))
         return status(raiz, curso)
 
 
@@ -266,13 +283,84 @@ def desativar(raiz, curso):
     return _alterar(raiz, curso, "desativar")
 
 
+# Exclusão mútua cobre o uso inteiro do cliente. A expulsão nunca fecha
+# um cliente em consulta. O BGE, o Ollama e as rotas diretas ficam fora.
+_trava = Lock()
+_fontes_lock = Lock()
+_replicas = OrderedDict()
+_manifesto = None
+
+
+def _fechar(chave):
+    pilha, _, _, _ = _replicas.pop(chave)
+    with etapa("fechar_chroma"):
+        pilha.close()
+
+
+def limpar_replicas():
+    with _trava:
+        for chave in list(_replicas):
+            _fechar(chave)
+
+
+atexit.register(limpar_replicas)
+
+
+def _sincronizar(raiz, dados):
+    global _manifesto
+    chave = (Path(raiz).resolve(), dados["versao"], dados["cursos"])
+    if chave != _manifesto:
+        with _fontes_lock:
+            if chave != _manifesto:
+                limpar_replicas()
+                _carregar.cache_clear()
+                _manifesto = chave
+
+
+@contextmanager
+def _replica(pasta, curso, selo, ativa):
+    limite = inteiro("PPC_CHROMA_COPIAS", 2, 0)
+    teto = inteiro("PPC_CHROMA_MIB", 128, 0) * 1024**2
+    with etapa("fila_chroma"):
+        _trava.acquire()
+    try:
+        chave = (pasta.resolve(), curso, selo)
+        existente = _replicas.pop(chave, None)
+        with (existente[0] if existente else ExitStack()) as pilha:
+            if existente:
+                _, recurso, _, caminho = existente
+                with etapa("integridade"):
+                    _ler_revisao(pasta, curso, selo)
+            else:
+                while _replicas and len(_replicas) >= limite:
+                    _fechar(next(iter(_replicas)))
+                caminhos = []
+                with etapa("abrir_chroma"):
+                    recurso = pilha.enter_context(abrir_copia(pasta, curso, selo, caminhos=caminhos))
+                caminho = caminhos[0]
+            yield recurso
+            # Inclui arquivos criados pelo motor. O teto vale para retenção,
+            # não para o espaço transitório de uma abertura sem cache.
+            tamanho = sum(p.stat().st_size for p in caminho.rglob("*") if p.is_file())
+            if ativa and limite and tamanho <= teto:
+                while _replicas and sum(r[2] for r in _replicas.values()) + tamanho > teto:
+                    _fechar(next(iter(_replicas)))
+                _replicas[chave] = (pilha.pop_all(), recurso, tamanho, caminho)
+    finally:
+        _trava.release()
+
+
 def buscar_individual(raiz, curso, info, pergunta):
     from banco_utils import carregar_embeddings
     pasta = _pasta(raiz, curso, info["revisao"])
     vetor = carregar_embeddings(apenas_local=True).embed_query(pergunta)
-    with abrir_copia(pasta, curso, info["selo"]) as (colecao, dados, _):
-        resultado = colecao.query(query_embeddings=[vetor], n_results=min(2, dados["quantidade"]),
-                                  where={"curso": curso})
+    manifesto = _ler(raiz)
+    _sincronizar(raiz, manifesto)
+    ativa = manifesto["cursos"].get(curso) == info
+    with _replica(pasta, curso, info["selo"], ativa) as (colecao, dados, _):
+        with etapa("consulta_chroma"):
+            resultado = colecao.query(query_embeddings=[vetor], n_results=min(2, dados["quantidade"]),
+                                      where={"curso": curso})
         trechos = []
         for texto, meta in zip(resultado["documents"][0], resultado["metadatas"][0], strict=True):
             if meta["curso"] != curso or meta["revisao_id"] != pasta.name:

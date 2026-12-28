@@ -1,0 +1,32 @@
+# Override exclusivo do laboratório. Usar projeto e volumes independentes.
+services:
+  chatbot:
+    ports: ["127.0.0.1:18501:8501"]
+    cpus: 2.0
+    mem_limit: 8g
+    environment:
+      PPC_BGE_THREADS: "2"
+      PPC_BGE_ATIVAS: "1"
+      PPC_CHROMA_COPIAS: "2"
+      PPC_CHROMA_MIB: "128"
+      PPC_OLLAMA_ATIVAS: "1"
+      PPC_OLLAMA_FILA: "4"
+      PPC_OLLAMA_ESPERA: "5"
+      PPC_OLLAMA_PRAZO: "60"
+      PPC_FONTES_ENTRADAS: "6"
+      PPC_FONTES_MIB_POR_REVISAO: "32"
+      PPC_METRICAS: "1"
+  worker:
+    cpus: 2.0
+    mem_limit: 8g
+    environment:
+      PPC_BGE_THREADS: "2"
+  painel:
+    cpus: 0.5
+    mem_limit: 2g
+  ollama:
+    cpus: 3.0
+    mem_limit: 8g
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_QUEUE: "4"
