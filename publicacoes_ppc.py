@@ -4,6 +4,7 @@ import atexit
 from collections import OrderedDict
 from threading import Lock
 from desempenho import etapa, inteiro
+from seguranca import ler_json
 from datetime import datetime, timezone
 from functools import lru_cache
 import fcntl
@@ -41,7 +42,7 @@ def _pasta(raiz, curso, revisao):
 def _ler_revisao(pasta, curso, selo=None):
     bruto = caminho_seguro(pasta, "revisao.json").read_bytes()
     digest = hashlib.sha256(bruto).hexdigest()
-    dados = json.loads(bruto)
+    dados = ler_json(bruto)
     e = dados["entradas"]
     validar_extracao(e, dados.get("qualidade"))
     if (selo is not None and digest != selo
@@ -114,12 +115,18 @@ def _extrair(pasta, curso, selo=None):
     return _referencia(e, pasta.name, digest), base, preparar_trechos("\f".join(textos))
 
 
+def _metadado(valor):
+    return (isinstance(valor, str) and valor.strip() and len(valor) <= 1024
+            and all(c.isprintable() and c not in "<>" for c in valor)
+            and "![" not in valor)
+
+
 def _referencia(e, revisao, selo):
     # Fase 1 registrava o nome completo, mas não separava campus e versão.
     anterior = LEGADOS.get(e["curso"], {})
     defaults = anterior if anterior.get("nome") == e["nome"] else {}
     info = {k: e.get(k, defaults.get(k)) for k in ("nome", "campus", "versao")}
-    if not all(isinstance(v, str) and v.strip() for v in info.values()):
+    if not all(_metadado(v) for v in info.values()):
         raise ValueError("Metadados insuficientes para publicação.")
     if "escopo" in e:
         info["delimitado"] = len(e["escopo"]) != e["total_original"]
@@ -153,7 +160,7 @@ def fontes(raiz, curso, info):
 
 @lru_cache(maxsize=2)
 def _decodificar(bruto):
-    dados = json.loads(bruto)
+    dados = ler_json(bruto)
     eventos = dados["historico"]
     if dados["formato"] != 1 or not isinstance(eventos, list) or dados["versao"] != len(eventos):
         raise ValueError("Manifesto de publicações inválido.")
@@ -173,7 +180,7 @@ def _decodificar(bruto):
         elif evento["acao"] not in ("publicar", "reverter") or not (
             isinstance(ref, dict) and HEX.fullmatch(ref["revisao"]) and HEX.fullmatch(ref["selo"])
             and HEX.fullmatch(ref["pdf_sha256"])
-            and all(isinstance(ref[k], str) and ref[k].strip() for k in ("nome", "campus", "versao"))
+            and all(_metadado(ref[k]) for k in ("nome", "campus", "versao"))
         ):
             raise ValueError("Publicação inválida.")
         estados[curso] = ref

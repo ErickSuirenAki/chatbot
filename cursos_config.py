@@ -5,7 +5,7 @@ A matriz tabela.py é opcional: sem ela, as consultas usam o texto do PPC.
 Use uma pasta distinta para cada campus e versão da matriz.
 """
 
-import runpy
+import ast
 from types import SimpleNamespace
 import json
 from pathlib import Path
@@ -29,16 +29,38 @@ CURSOS_EXISTENTES = {
 
 
 def carregar_tabela(pasta):
-    """Ausência de tabela é válida; erros em uma tabela existente não são ocultados."""
-    if not (Path(pasta) / "tabela.py").is_file():
+    """Só lê as duas atribuições literais. Não importa nem executa o módulo."""
+    arquivo = Path(pasta) / "tabela.py"
+    if arquivo.is_symlink() or any(p.is_symlink() for p in arquivo.absolute().parents):
+        raise ValueError("Link não permitido na matriz.")
+    if not arquivo.is_file():
         return None
-    # Matrizes locais confiáveis. Evita usar uma importação anterior após edição.
-    return SimpleNamespace(**runpy.run_path(str(Path(pasta) / "tabela.py")))
+    if arquivo.stat().st_size > 2 * 1024**2:
+        raise ValueError("Matriz legada acima do limite.")
+    dados = {}
+    for no in ast.parse(arquivo.read_text(encoding="utf8")).body:
+        alvo = no.target if isinstance(no, ast.AnnAssign) else no.targets[0] if isinstance(no, ast.Assign) else None
+        if isinstance(alvo, ast.Name) and alvo.id in ("MATRIZ_CURRICULAR", "ELETIVAS"):
+            if alvo.id in dados:
+                raise ValueError("Atribuição duplicada na matriz.")
+            dados[alvo.id] = ast.literal_eval(no.value)
+    if not isinstance(dados.get("MATRIZ_CURRICULAR"), dict) or not isinstance(dados.get("ELETIVAS"), list):
+        raise ValueError("Matriz legada incompleta.")
+    # Reproduz a marcação histórica sem executar o laço do arquivo.
+    if arquivo.parent.resolve() == (Path(__file__).parent / LEGADOS["pedagogia"]["pasta"]).resolve():
+        for disciplina in dados["ELETIVAS"]:
+            disciplina["cr_estimado"] = True
+    return SimpleNamespace(**dados)
 
 
 def carregar_cursos(raiz="cursos", existentes=None):
     cursos = dict(CURSOS_EXISTENTES if existentes is None else existentes)
-    for arquivo in sorted(Path(raiz).glob("*/curso.json")):
+    raiz = Path(raiz)
+    if raiz.is_symlink():
+        raise ValueError("A raiz de cursos não pode ser um link.")
+    for arquivo in sorted(raiz.glob("*/curso.json")):
+        if arquivo.is_symlink() or arquivo.parent.is_symlink():
+            raise ValueError("Links não permitidos no cadastro.")
         with arquivo.open(encoding="utf-8") as f:
             dados = json.load(f)
         if not isinstance(dados, dict) or any(
@@ -50,6 +72,9 @@ def carregar_cursos(raiz="cursos", existentes=None):
         if curso_id in cursos:
             raise ValueError(f"Identificador de curso duplicado: {curso_id}.")
         pdf = Path(dados.get("arquivo_pdf", arquivo.parent / "ppc.pdf"))
+        if (not pdf.resolve().is_relative_to(raiz.resolve()) or pdf.is_symlink()
+                or any(p.is_symlink() for p in pdf.absolute().parents)):
+            raise ValueError("PDF fora do diretório de cursos ou com link.")
         if not pdf.is_file():
             raise ValueError(f"PDF não encontrado para {arquivo}: {pdf}.")
         nome = f"{dados['nome'].strip()} — {dados['campus'].strip()} — {dados['versao'].strip()}"

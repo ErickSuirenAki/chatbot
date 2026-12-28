@@ -107,7 +107,7 @@ def importar(api, sucesso, ficha, m, legado):
                         st.text(f"{k} — {v['antes'][k]} → {valor}")
     st.dataframe(linhas(plano["itens"]), hide_index=True)
     if plano["avisos"]:
-        st.warning("\n\n".join(plano["avisos"]))
+        st.text("\n\n".join(plano["avisos"]))
     confirmar = st.checkbox("Conferi as inserções e alterações.", key="import_"+str(ficha)+plano["selo"])
     if st.button("Importar para rascunho", disabled=not confirmar):
         api("importar_matriz", ficha=ficha, versao=m["id"], previa=plano["selo"], confirmar=confirmar, **dados)

@@ -4,6 +4,8 @@ import json
 import logging
 import os
 from rag_ppc import consultar
+from seguranca import (MAX_PERGUNTA, MAX_TURNOS, MAX_CONVERSAS, admitir, exibir,
+                       texto_simples, validar_pergunta)
 from desempenho import classificar, etapa, marcar, medir
 from pathlib import Path
 
@@ -62,12 +64,20 @@ def recuperar_contexto(pergunta, curso_id):
         indice = carregar_indice_textual(str(pdf), pdf.stat().st_mtime_ns)
         textuais = candidatos(pergunta, indice)
     except OSError:
-        logger.exception("PPC indisponível para %s", curso_id)
+        logger.error("PPC indisponível")
         textuais = []
 
     semanticos = []
     try:
         caminho = caminho_banco(CHROMA_PATH)
+        legado = os.getenv("PPC_LEGADO_DIR")
+        if legado:
+            replica = caminho_banco(legado)
+            if (replica.resolve() == caminho.resolve() or caminho.parent.name != "versoes"
+                    or replica.parent.name != "versoes" or replica.name != caminho.name
+                    or not (replica / "chroma.sqlite3").is_file()):
+                raise ValueError("Réplica global indisponível ou divergente.")
+            caminho = replica
         if (caminho / "chroma.sqlite3").is_file():
             db = carregar_banco(str(caminho))
             retriever = db.as_retriever(search_kwargs={"k": 2, "filter": {"curso": curso_id}})
@@ -85,7 +95,7 @@ def recuperar_contexto(pergunta, curso_id):
 try:
     CURSOS = catalogo(CHROMA_PATH)
 except Exception:
-    logger.exception("Falha no catálogo de publicações")
+    logger.error("Falha no catálogo de publicações")
     st.error("Catálogo de cursos indisponível.")
     st.stop()
 if not CURSOS:
@@ -146,6 +156,9 @@ st.sidebar.markdown("---")
 st.sidebar.subheader(":material/chat: Conversas")
 
 if st.sidebar.button(":material/add: Nova conversa", use_container_width=True):
+    if len(conversas_curso) >= MAX_CONVERSAS:
+        st.warning("Exporte as conversas e remova uma antes de criar outra.")
+        st.stop()
     st.session_state.pop(f"historico_{curso_atual}", None)
     st.session_state.conversa_ativa_id = criar_nova_conversa(st.session_state.todas_conversas, curso_atual)
     st.rerun()
@@ -157,7 +170,8 @@ if lista_ids:
         st.session_state.pop(f"historico_{curso_atual}", None)
     titulos = {cid: conversa.get("titulo", f"Conversa {cid}") for cid, conversa in conversas_curso.items()}
     def formatar_titulo(cid, nomes=titulos):
-        return nomes.get(cid, f"Conversa {cid}")
+        titulo = nomes.get(cid, f"Conversa {cid}")
+        return f"Conversa {cid}" if texto_simples(titulo) else titulo
 
     index_atual = lista_ids.index(st.session_state.conversa_ativa_id) if st.session_state.conversa_ativa_id in lista_ids else 0
     conversa_selecionada = st.sidebar.radio(":material/history: Histórico:", options=lista_ids, key=f"historico_{curso_atual}", format_func=formatar_titulo, index=index_atual, label_visibility="collapsed")
@@ -223,10 +237,10 @@ def responder_com_ppc(pergunta, curso_id, base):
         saida.status("Elaborando resposta...", expanded=False)
         # Só renderizar após validar a resposta completa do seletor.
         for fim in range(120, len(texto), 120):
-            saida.markdown(texto[:fim])
+            exibir(saida, texto[:fim])
     mensagem["content"] = texto
     with etapa("renderizacao_final"):
-        saida.markdown(texto)
+        exibir(saida, texto)
     return mensagem, diagnostico["caminho"]
 
 
@@ -246,9 +260,22 @@ for msg in mensagens:
         if msg.get("erro_geracao"):
             st.error(msg["content"])
         else:
-            st.markdown(msg["content"])
+            exibir(st, msg["content"])
 
-if prompt := st.chat_input(f"Pergunte sobre o PPC de {nome_selecionado}...", key="pergunta"):
+if prompt := st.chat_input(f"Pergunte sobre o PPC de {nome_selecionado}...", key="pergunta", max_chars=MAX_PERGUNTA):
+    try:
+        validar_pergunta(prompt)
+    except ValueError as erro:
+        st.warning(str(erro))
+        st.stop()
+    turnos = sum(len(c["mensagens"]) for grupo in st.session_state.todas_conversas.values()
+                 for c in grupo.values())
+    if turnos >= 2 * MAX_TURNOS:
+        st.warning("Limite da sessão atingido. Exporte o histórico e remova uma conversa para continuar.")
+        st.stop()
+    if not admitir(st.session_state):
+        st.warning("Muitas perguntas nesta sessão. Aguarde um minuto e tente novamente.")
+        st.stop()
     if anterior and anterior not in CURSOS:
         st.stop()
     if conversa_atual.get("revisao") != info_atual.get("revisao"):
@@ -258,7 +285,7 @@ if prompt := st.chat_input(f"Pergunte sobre o PPC de {nome_selecionado}...", key
     mensagens.append({"role": "user", "content": prompt})
 
     with st.chat_message("user"):
-        st.markdown(prompt)
+        exibir(st, prompt)
 
     with st.chat_message("assistant", avatar=":material/school:"):
         with medir() as tempos:

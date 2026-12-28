@@ -84,7 +84,8 @@ def _cadastrar(db, curso, sha, selecao, campos, atualizar=False):
         valor = campos.get(k, "").strip()
         if not valor and k not in ("grau", "observacoes"):
             raise ValueError(f"Preencha o campo {k}.")
-        if len(valor) > (2000 if k == "observacoes" else 160) or any(c in valor for c in "<>"):
+        if (len(valor) > (2000 if k == "observacoes" else 160) or any(c in valor for c in "<>")
+                or (valor and k != "observacoes" and not pub._metadado(valor))):
             raise ValueError(f"Valor inválido em {k}.")
         dados[k] = valor
     dados["titulo"] = dados["nome"]
@@ -165,13 +166,23 @@ def _publicar(db, acao, curso, revisao, confirmar):
     if not anterior:
         linha = db.execute("""SELECT t.id, t.origem FROM tarefas t JOIN fichas f ON t.ficha=f.id
                             JOIN tarefas a ON t.origem=a.id WHERE f.curso=? AND t.revisao=?
-                            AND a.decisao='aprovada' AND t.estado='concluída'""", (curso, revisao)).fetchone()
+                            AND a.decisao='aprovada' AND t.estado='concluída'
+                            AND t.tipo='indexar' AND a.ficha=t.ficha AND a.estado='concluída' """, (curso, revisao)).fetchone()
         if not linha:
             raise ValueError("Revisão sem aprovação administrativa.")
         origem = _tarefa(db, linha["origem"])
-        doc.conferir(_ficha(db, origem["ficha"]), origem["resultado"], origem["selo"])
+        ficha = _ficha(db, origem["ficha"])
+        if doc.sha_pdf(doc.arquivo(ficha["sha"])) != ficha["sha"]:
+            raise ValueError("O PDF original diverge da ficha aprovada.")
+        doc.conferir(ficha, origem["resultado"], origem["selo"])
         dados, _ = pub._ler_revisao(pub._pasta(banco(), curso, revisao), curso)
-        m = rev.matriz_da_tarefa(db, linha["id"], _ficha(db, origem["ficha"]))
+        entradas = dados["entradas"]
+        campos = json.loads(ficha["dados"])
+        if (entradas["pdf_sha256"] != ficha["sha"] or entradas.get("escopo") != json.loads(ficha["paginas"])
+                or entradas.get("total_original") != ficha["total"]
+                or any(entradas.get(k) != campos[k] for k in ("nome", "campus", "versao", "grau", "modalidade"))):
+            raise ValueError("A revisão não corresponde à ficha aprovada.")
+        m = rev.matriz_da_tarefa(db, linha["id"], ficha)
         if (dados["entradas"].get("matriz_id") != (m and m["id"])
                 or dados["entradas"].get("tabela_sha256") != (m and m["selo"])):
             raise ValueError("A matriz não corresponde à aprovação.")
@@ -281,5 +292,6 @@ def executar(token, acao, *, curso=None, sha=None, revisao=None, ficha=None, tar
                 motivo = str(erro)
             else:
                 motivo = f"Operação não concluída ({type(erro).__name__}). Confira os dados e a integridade do PDF."
-            registrar(db, usuario, acao, curso, sha, revisao, "falha", motivo)
+            # Não copiar para a auditoria mensagens de bibliotecas ou dados de formulário.
+            registrar(db, usuario, acao, curso, sha, revisao, "falha", type(erro).__name__)
     raise ValueError(motivo)

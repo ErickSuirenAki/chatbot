@@ -21,3 +21,11 @@ CONTINUIDADE.md
 FASE*_DIAGNOSTICO.md
 FASE8_DESEMPENHO.md
 diagnostico_indexacao_ppcs.md
+**/.env*
+**/.streamlit/
+**/.ssh/
+**/secrets/
+**/*.pem
+**/*.key
+**/*.sqlite*
+**/backups/

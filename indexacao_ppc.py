@@ -106,6 +106,8 @@ def hashes_indice(pasta):
 
 def caminho_seguro(raiz, *partes):
     caminho = Path(raiz)
+    if caminho.is_symlink() or any(p.is_symlink() for p in caminho.absolute().parents):
+        raise ValueError("Raiz com link simbólico.")
     for parte in partes:
         if not isinstance(parte, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", parte) or parte in (".", ".."):
             raise ValueError("Caminho inválido.")

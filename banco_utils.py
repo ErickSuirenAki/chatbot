@@ -58,14 +58,18 @@ def _modelo(apenas_local):
 
 def caminho_banco(raiz="./chroma_db"):
     raiz = Path(raiz)
-    manifesto = raiz / "ativo.json"
+    from indexacao_ppc import caminho_seguro
+    manifesto = caminho_seguro(raiz, "ativo.json")
     if not manifesto.exists():
+        caminho_seguro(raiz, "chroma.sqlite3")
         return raiz  # Compatibilidade com bancos criados pela versão anterior.
     dados = json.loads(manifesto.read_text(encoding="utf-8"))
     versao = dados["versao"]
     if not isinstance(versao, str) or not versao or any(c not in "0123456789abcdef" for c in versao):
         raise ValueError("Versão inválida no manifesto da base.")
-    return raiz / "versoes" / versao
+    pasta = caminho_seguro(raiz, "versoes", versao)
+    caminho_seguro(pasta, "chroma.sqlite3")
+    return pasta
 
 
 def publicar_banco(construir, raiz="./chroma_db"):

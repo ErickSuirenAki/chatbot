@@ -128,7 +128,7 @@ def _proxima():
     except Exception as exc:
         estado = "falha"
         # Nunca persistir respostas HTTP, variáveis de ambiente ou rastros de bibliotecas.
-        erro = str(exc)[:350] if isinstance(exc, ValueError) and type(exc) is ValueError else type(exc).__name__
+        erro = type(exc).__name__
     with conexao() as db:
         if _tarefa(db, ident)["cancelar"] and not revisao:
             estado, resultado, selo, erro = "cancelada", None, None, None

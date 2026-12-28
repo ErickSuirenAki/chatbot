@@ -15,6 +15,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import pypdfium2 as pdfium
+from seguranca import ler_json
 
 
 def configuracao(modo="auto", idiomas=("pt", "en")):
@@ -59,15 +60,27 @@ def classificar(texto, area_imagem, tinta):
     return dict(q, tipo=tipo, area_imagem=round(area_imagem, 4), tinta=round(tinta, 5))
 
 
-def _pagina(p):
+def validar_pagina(p):
+    """Limites de pré-renderização. Não decodifica os bitmaps para contar pixels."""
     w, h = p.get_size()
-    if min(w, h) <= 0 or max(w, h) > 4000 or w*h > 3500000:
+    if not (math.isfinite(w) and math.isfinite(h) and 0 < min(w, h)
+            and max(w, h) <= 4000 and w*h <= 3500000):
         raise ValueError("Dimensões fora dos limites de processamento.")
-    texto = p.get_textpage().get_text_bounded()
+    pixels = 0
     area = 0
-    for obj in p.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE]):
+    for n, obj in enumerate(p.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE]), 1):
+        largura, altura = obj.get_px_size()
+        pixels += largura * altura
+        if n > 2048 or min(largura, altura) < 1 or pixels > 80_000_000:
+            raise ValueError("Imagens da página acima do limite de processamento.")
         x, y, x2, y2 = obj.get_bounds()
         area += abs((x2-x)*(y2-y))
+    return w, h, area
+
+
+def _pagina(p):
+    w, h, area = validar_pagina(p)
+    texto = p.get_textpage().get_text_bounded()
     tinta = 0
     if not texto.strip() or area and len(texto.strip()) < 150:
         imagem = p.render(scale=480/max(w, h), grayscale=True).to_pil()
@@ -132,7 +145,8 @@ def conversor(cfg, ocr):
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import AcceleratorDevice, PdfPipelineOptions, RapidOcrOptions
 
-    op = PdfPipelineOptions(do_ocr=ocr, do_table_structure=cfg["tabelas"],
+    op = PdfPipelineOptions(enable_remote_services=False, document_timeout=300,
+                            do_ocr=ocr, do_table_structure=cfg["tabelas"],
                             ocr_batch_size=1, layout_batch_size=1, table_batch_size=1, queue_max_size=2)
     from docling.datamodel.pipeline_options import TableFormerMode
     op.table_structure_options.mode = TableFormerMode(cfg["modo_tabelas"])
@@ -147,7 +161,8 @@ def conversor(cfg, ocr):
         op.ocr_options = RapidOcrOptions(lang=cfg["idiomas"], backend=cfg["backend"],
                                          force_full_page_ocr=True, use_cls=cfg["classificar_orientacao"],
                                          text_score=cfg["text_score"], rapidocr_params=params)
-    return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=op)})
+    return DocumentConverter(allowed_formats=[InputFormat.PDF],
+                             format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=op)})
 
 
 def converter_pagina(motor, caminho, numero):
@@ -198,14 +213,28 @@ def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, r
         raise ValueError("Não é permitido transformar uma amostra em escopo.")
     chave = chave_cache(sha, cfg, intervalo if escopo is None else {"escopo": escopo})
     arquivo = Path(cache) / "extracao" / (chave + ".json")
+    if reutilizar and (arquivo.is_symlink() or any(p.is_symlink() for p in arquivo.absolute().parents)):
+        raise ValueError("Link não permitido no cache de extração.")
     if reutilizar and arquivo.is_file():
-        dados = json.loads(arquivo.read_text(encoding="utf8"))
+        if arquivo.stat().st_size > 128 * 1024**2:
+            raise ValueError("Cache de extração acima do limite.")
+        dados = ler_json(arquivo.read_text(encoding="utf8"))
         selo = dados.pop("integridade", None)
         if (selo != hashlib.sha256(json.dumps(dados, sort_keys=True).encode()).hexdigest()
                 or dados["sha256"] != sha or dados["config"] != cfg or
                 dados["texto_sha256"] != hashlib.sha256(dados["markdown"].encode()).hexdigest()):
             raise ValueError("Cache de extração inconsistente.")
-        progresso(f"Cache verificado em {arquivo}")
+        diag = dados["diagnostico"]
+        if type(diag["total"]) is not int or diag["total"] < 1:
+            raise ValueError("Total de páginas inválido.")
+        a, b = intervalo or (1, diag["total"])
+        esperado = escopo if escopo is not None else range(a, b+1)
+        paginas = [p["pagina"] for p in diag["paginas"]]
+        if (dados.get("escopo") != escopo or len(esperado) != len(paginas)
+                or any(x != y for x, y in zip(esperado, paginas))):
+            raise ValueError("Cache não corresponde ao escopo solicitado.")
+        validar_escopo(paginas, diag["total"])
+        progresso("Cache de extração verificado.")
         return dados
 
     diag = diagnosticar(caminho, intervalo, progresso, escopo=escopo)
@@ -245,6 +274,8 @@ def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, r
                 raise RuntimeError(f"Falha em {metodo} na página {numero}: {erro}") from erro
         if not anteriores or numero not in anteriores:
             texto = texto.replace("<!-- image -->", "").strip()
+        if len(texto) > 250_000 or inicio_texto + len(texto) > 10_000_000:
+            raise ValueError("Texto extraído acima do limite.")
         q = avaliar_texto(texto)
         p.update(saida=q, tabelas=tabelas, alertas_textuais=alertas(texto))
         resumo["tabelas"] += tabelas
@@ -287,5 +318,5 @@ def extrair(caminho, cfg, intervalo=None, cache="cache_ppcs", progresso=print, r
         dados["escopo"] = list(escopo)
     if reutilizar and not resumo["falhas"] and resumo["validos"] >= 60:
         _salvar(arquivo, dados)
-        progresso(f"Extração salva em {arquivo}")
+        progresso("Extração salva no cache.")
     return dados

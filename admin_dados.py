@@ -32,6 +32,18 @@ def banco():
 @contextmanager
 def conexao():
     arquivo = caminho_seguro(diretorio(), "painel.sqlite3")
+    # Criar com permissão restrita mesmo se a umask do host for permissiva.
+    if not arquivo.exists():
+        try:
+            fd = os.open(arquivo, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            caminho_seguro(arquivo.parent, arquivo.name)
+        else:
+            os.close(fd)
+    if not arquivo.is_file() or arquivo.stat().st_nlink != 1:
+        raise ValueError("Arquivo administrativo inválido.")
+    for sufixo in ("-journal", "-wal", "-shm"):
+        caminho_seguro(arquivo.parent, arquivo.name + sufixo)
     db = sqlite3.connect(arquivo, timeout=30)
     db.row_factory = sqlite3.Row
     try:
@@ -95,6 +107,13 @@ def gerar_hash(senha):
 def _credencial():
     usuario = os.getenv("PPC_ADMIN_USER", "")
     valor = os.getenv("PPC_ADMIN_HASH", "")
+    segredo = os.getenv("PPC_ADMIN_HASH_FILE")
+    if segredo:
+        try:
+            with Path(segredo).open(encoding="ascii") as f:
+                valor = f.read(128).strip()
+        except (OSError, UnicodeError):
+            raise PermissionError("Configuração administrativa indisponível.") from None
     if not re.fullmatch("[A-Za-z0-9_.@-]{1,120}", usuario) or not re.fullmatch("[0-9a-f]{32}:[0-9a-f]{64}", valor):
         raise PermissionError("Acesso administrativo sem configuração válida.")
     return usuario, valor
@@ -112,7 +131,7 @@ def autenticar(nome, senha):
         db.execute("DELETE FROM falhas WHERE instante <= ?", (instante-300,))
         if db.execute("SELECT count(*) FROM falhas").fetchone()[0] >= 5:
             raise PermissionError("Muitas tentativas. Aguarde cinco minutos.")
-        if (len(senha) <= 256 and hmac.compare_digest(_derivar(senha, bytes.fromhex(sal)).hex(), esperado)
+        if (isinstance(senha, str) and 14 <= len(senha) <= 256 and hmac.compare_digest(_derivar(senha, bytes.fromhex(sal)).hex(), esperado)
                 and nome == usuario):
             token = secrets.token_urlsafe(32)
             db.execute("DELETE FROM sessoes WHERE inicio < ?", (instante-28800,))
@@ -128,6 +147,8 @@ def autenticar(nome, senha):
 
 def autorizar(db, token, *, renovar=True):
     usuario, valor = _credencial()
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+        raise PermissionError("Sessão ausente ou expirada.")
     s = db.execute("SELECT * FROM sessoes WHERE id=?", (_digest(token or ""),)).fetchone()
     t = time.time()
     if (not s or s["usuario"] != usuario or s["credencial"] != _digest(valor)

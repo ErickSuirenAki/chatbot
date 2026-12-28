@@ -68,7 +68,7 @@ def editar_pagina(t, r, p):
     atual = texto_pagina(r, p)
     bruto = p.get("bruto", {}).get("texto", atual)
     for aviso in alertas(atual):
-        st.warning(aviso)
+        st.text(aviso)
     if p["tipo"] == "branca":
         st.caption("Página classificada como branca.")
         return
@@ -106,8 +106,8 @@ def login():
     st.title("Administração de PPCs")
     st.caption("Universidade Federal de Rondônia • Acesso restrito")
     with st.form("login", clear_on_submit=True):
-        nome = st.text_input("Usuário")
-        senha = st.text_input("Senha", type="password")
+        nome = st.text_input("Usuário", max_chars=120)
+        senha = st.text_input("Senha", type="password", max_chars=256)
         if st.form_submit_button("Entrar", type="primary"):
             try:
                 st.session_state.token = auth.autenticar(nome, senha)
@@ -307,10 +307,11 @@ def processamentos(resumo):
     st.caption(f"Ficha {t['ficha']} · OCR {rotulo(t['modo'])} · {local(t['criada'])}")
     with st.expander("Detalhes técnicos da tarefa"):
         st.json(t)
-    st.write(t["progresso"] or rotulo(t["estado"]))
+    st.text(t["progresso"] or rotulo(t["estado"]))
     if t["erro"]:
         st.error({"RuntimeError": "Não foi possível concluir esta etapa. Confira o PDF, os modelos e o registro da tarefa.",
-                  "MemoryError": "Memória insuficiente durante o processamento."}.get(t["erro"], t["erro"]))
+                  "ValueError": "Documento, escopo ou dados inconsistentes. Confira o cadastro.",
+                  "MemoryError": "Memória insuficiente durante o processamento."}.get(t["erro"], "Processamento interrompido. Confira o diagnóstico."))
     with st.expander("Últimos registros"):
         tabela(logs)
     if t["estado"] in ("executando", "fila"):
@@ -417,4 +418,4 @@ except PermissionError:
     st.session_state.clear()
     st.rerun()
 except ValueError as erro:
-    st.error(str(erro))
+    st.text(str(erro))

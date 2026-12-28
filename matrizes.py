@@ -1,5 +1,4 @@
 """Matrizes administrativas em dados simples e representação para a revisão selada."""
-import ast
 import csv
 import hashlib
 import io
@@ -188,18 +187,14 @@ def mesclar(atuais, novas, paginas):
 
 def legado(curso):
     # Apenas literais dos cadastros confiáveis. Nenhum import/exec do arquivo.
-    from cursos_config import LEGADOS
+    from cursos_config import LEGADOS, carregar_tabela
     if curso not in LEGADOS:
         raise ValueError("Curso sem matriz legada.")
     pasta = Path(LEGADOS[curso]["pasta"])
     arquivo = pasta / "tabela.py"
     if not arquivo.is_file() or arquivo.is_symlink() or pasta.is_symlink():
         raise ValueError("Matriz local indisponível.")
-    fontes = {}
-    for no in ast.parse(arquivo.read_text(encoding="utf8")).body:
-        alvo = no.target if isinstance(no, ast.AnnAssign) else no.targets[0] if isinstance(no, ast.Assign) else None
-        if isinstance(alvo, ast.Name) and alvo.id in ("MATRIZ_CURRICULAR", "ELETIVAS"):
-            fontes[alvo.id] = ast.literal_eval(no.value)
+    fontes = vars(carregar_tabela(pasta))
     itens, nomes, links = [], {}, {}
     for periodo, ds in [*fontes["MATRIZ_CURRICULAR"].items(), (None, fontes["ELETIVAS"])]:
         for d in ds:

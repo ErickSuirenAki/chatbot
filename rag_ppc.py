@@ -1,10 +1,10 @@
 """Consulta por revisão. O modelo escolhe evidência, nunca escreve fatos livres."""
-import json
 import re
 from time import monotonic
 
 import requests
-from desempenho import etapa, ollama, Sobrecarga
+from seguranca import instrucao, validar_pergunta, ler_json
+from desempenho import admitir_recuperacao, etapa, ollama, Sobrecarga
 
 from busca_ppc import CABECALHO_GRAU, _termos, expandir
 from cargas_ppc import responder_carga_curso, responder_perfil_curso
@@ -80,7 +80,7 @@ def ordenar(pergunta, textuais, semanticos, nome_curso=""):
     termos = _termos(expandir(q))
     pontuados = []
     for t in dict.fromkeys(textuais + semanticos):
-        if not t.strip() or re.search(r"\.{6,}", t):
+        if not t.strip() or instrucao(t) or re.search(r"\.{6,}", t):
             continue
         if len(graus) == 1 and any(norm(g) not in graus for g in CABECALHO_GRAU.findall(t)):
             continue
@@ -140,23 +140,29 @@ def _http(prompt, url, modelo, limite, *, fim):
     restante = fim - monotonic()
     if restante <= 0:
         raise TimeoutError()
-    with requests.post(url, json=dados, stream=True, timeout=(min(10, restante), restante)) as resposta:
+    with requests.post(url, json=dados, stream=True, allow_redirects=False, timeout=(min(10, restante), restante)) as resposta:
         if resposta.status_code in (429, 503):
             raise Sobrecarga()
         resposta.raise_for_status()
+        if isinstance(resposta.status_code, int) and resposta.status_code != 200:
+            raise ValueError("Resposta HTTP inesperada do seletor.")
         partes = []
+        total = 0
         for linha in resposta.iter_lines():
+            total += len(linha)
+            if total > 131072 or len(partes) >= 128:
+                raise ValueError("Resposta excessiva do seletor.")
             if monotonic() >= fim:
                 raise TimeoutError()
             if not linha:
                 continue
-            item = json.loads(linha)
+            item = ler_json(linha)
             if not isinstance(item, dict) or item.get("error") or not isinstance(item.get("response", ""), str):
                 raise ValueError("Resposta inválida do Ollama.")
             partes.append(item.get("response", ""))
             if item.get("done") is True:
-                obj = json.loads("".join(partes))
-                if isinstance(obj, dict) and set(obj) == {"fonte"} and type(obj["fonte"]) is int:
+                obj = ler_json("".join(partes))
+                if isinstance(obj, dict) and set(obj) == {"fonte"} and type(obj["fonte"]) is int and 0 <= obj["fonte"] <= limite:
                     return obj["fonte"]
                 break
     raise ValueError("Seleção de fonte incompleta.")
@@ -199,6 +205,7 @@ def suficiente(q, trecho):
 
 
 def consultar(pergunta, memoria, base, curso, revisao, conferido, recuperar, url, modelo, diagnostico=None, nome_curso=""):
+    validar_pergunta(pergunta)
     inicio = monotonic()
     d = diagnostico if diagnostico is not None else {}
     with etapa("interpretacao"):
@@ -234,7 +241,8 @@ def consultar(pergunta, memoria, base, curso, revisao, conferido, recuperar, url
     if resposta:
         d.update(recuperacao=monotonic()-inicio, caminho="esclarecimento" if duvida or d["motivo"] else "direto")
         return resposta, d
-    textuais, semanticos = recuperar(consulta)
+    with admitir_recuperacao():
+        textuais, semanticos = recuperar(consulta)
     d.update(textuais=textuais, semanticos=semanticos)
     with etapa("ordenacao"):
         d["fragmentos"] = ordenar(consulta, textuais, semanticos, nome_curso)

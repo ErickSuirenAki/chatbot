@@ -100,5 +100,19 @@ class Admissao:
             return futuro.result(timeout=max(0, fim-monotonic()))
 
 
+# Vagas só para a recuperação híbrida. Perguntas estruturadas seguem independentes.
+_recuperacoes = BoundedSemaphore(inteiro("PPC_RECUPERACOES_ATIVAS", 8))
+
+
+@contextmanager
+def admitir_recuperacao():
+    if not _recuperacoes.acquire(False):
+        raise Sobrecarga()
+    try:
+        yield
+    finally:
+        _recuperacoes.release()
+
+
 ollama = Admissao(inteiro("PPC_OLLAMA_ATIVAS", 1), inteiro("PPC_OLLAMA_FILA", 4, 0),
                   inteiro("PPC_OLLAMA_ESPERA", 5, 0), inteiro("PPC_OLLAMA_PRAZO", 60))

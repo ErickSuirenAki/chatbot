@@ -10,7 +10,7 @@ import threading
 import pypdfium2 as pdfium
 
 from admin_dados import diretorio
-from extracao_ppc import sha_pdf, validar_escopo, validar_qualidade
+from extracao_ppc import sha_pdf, validar_escopo, validar_qualidade, validar_pagina
 from indexacao_ppc import caminho_seguro
 
 # PDFium não é reentrante entre threads de diferentes sessões do Streamlit.
@@ -40,7 +40,9 @@ def arquivo(sha):
 
 
 def validar_pdf(nome, conteudo):
-    if (not re.fullmatch(r"[^/\\\x00-\x1f]+\.[pP][dD][fF]", nome)
+    if (not isinstance(nome, str) or not isinstance(conteudo, bytes)
+            or not 1 <= len(nome) <= 255 or not nome.isprintable() or ":" in nome
+            or not re.fullmatch(r"[^/\\\x00-\x1f]+\.[pP][dD][fF]", nome)
             or not conteudo.startswith(b"%PDF-") or b"%%EOF" not in conteudo[-4096:]):
         raise ValueError("Envie um arquivo PDF válido, sem caminhos no nome.")
     if len(conteudo) > int(os.getenv("PPC_MAX_MB", "100")) * 1024**2:
@@ -53,10 +55,10 @@ def validar_pdf(nome, conteudo):
         if not 1 <= total <= int(os.getenv("PPC_MAX_PAGINAS", "1000")):
             raise ValueError("Quantidade de páginas não permitida.")
         for pagina in doc:
-            w, h = pagina.get_size()
-            pagina.close()
-            if min(w, h) <= 0 or max(w, h) > 4000 or w*h > 3500000:
-                raise ValueError("Dimensão de página não permitida.")
+            try:
+                validar_pagina(pagina)
+            finally:
+                pagina.close()
     return sha, total
 
 
@@ -78,10 +80,22 @@ def guardar(nome, conteudo):
 
 
 def previa(sha, numero):
-    with _pdf_lock, pdfium.PdfDocument(arquivo(sha)) as doc:
+    caminho = arquivo(sha)
+    with caminho.open("rb") as f:
+        limite = int(os.getenv("PPC_MAX_MB", "100")) * 1024**2
+        if os.fstat(f.fileno()).st_size > limite:
+            raise ValueError("Arquivo acima do tamanho permitido.")
+        conteudo = f.read(limite+1)
+    if hashlib.sha256(conteudo).hexdigest() != sha:
+        raise ValueError("O PDF armazenado diverge do cadastro.")
+    with _pdf_lock, pdfium.PdfDocument(conteudo) as doc:
         validar_escopo([numero], len(doc))
         pagina = doc[numero-1]
-        return pagina.render(scale=1050/max(pagina.get_size())).to_pil().copy()
+        try:
+            w, h, _ = validar_pagina(pagina)
+            return pagina.render(scale=1050/max(w, h)).to_pil().copy()
+        finally:
+            pagina.close()
 
 
 def conferir(ficha, resultado, selo, *, exigir=True):

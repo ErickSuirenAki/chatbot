@@ -30,7 +30,8 @@ def ler_ppc(pdf):
     try:
         chave = hashlib.sha256(pdf.read_bytes()).hexdigest()
         cache = Path("cache_ppcs") / f"{chave}-{version('docling')}.md"
-        if cache.is_file():
+        if (cache.is_file() and not cache.is_symlink() and not cache.parent.is_symlink()
+                and cache.stat().st_size <= 32 * 1024**2):
             return cache.read_text(encoding="utf-8")
     except (OSError, PackageNotFoundError):
         pass
